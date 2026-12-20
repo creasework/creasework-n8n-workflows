@@ -1,0 +1,295 @@
+{
+  "name": "RegWatch — Competitor Pricing & Legal Diff Alert to Slack (RFC 3161)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## RegWatch by Creasework — Competitor Pricing & Legal Monitor\n\nDaily automated pricing & legal page monitoring with structured **`old → new` price deltas**, SHA-256 content fingerprints, and optional **RFC 3161 timestamp proofs** (`freetsa.org`, Pro/Agency legal watches).\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n*Note: RFC 3161 timestamps prove content existed at a point in time; they are not a notary seal or eIDAS-qualified legal archive.*\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**15 extracts/month + 1 weekly watch**, no card):\n   `curl -X POST https://regwatch.creasework.com/v1/keys/free`\n2. Add a watch in the dashboard (https://regwatch.creasework.com/dashboard) or via `POST /v1/watches` and copy its ID (`wtc_...`).\n3. Set n8n environment variables:\n   - `REGWATCH_API_KEY` (`rw_...`)\n   - `REGWATCH_WATCH_ID` (`wtc_...`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n4. Activate the workflow. It runs daily at 09:00 UTC and only spends 1 extract credit when a change is detected.\n\n### Recurring Plans (2 Months Free Annual)\n- **Starter €29/mo** (10 watches, daily, 500 extracts/mo): https://regwatch.creasework.com/buy/instant?pack=regwatch_starter_monthly&ref=n8n\n- **Pro €79/mo** (50 watches, hourly, 3,000 extracts/mo, RFC 3161 proofs): https://regwatch.creasework.com/buy/instant?pack=regwatch_pro_monthly&ref=n8n\n- **Agency €199/mo** (250 watches, 15-min, 15,000 extracts/mo, RFC 3161 36-mo archive): https://regwatch.creasework.com/buy/instant?pack=regwatch_agency_monthly&ref=n8n\n- Docs: https://regwatch.creasework.com/pricing · Support: hello@creasework.com",
+        "height": 420,
+        "width": 560,
+        "color": 4
+      },
+      "id": "rw-note-0001",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "rw-cron-0002",
+      "name": "Schedule Trigger — Daily Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://regwatch.creasework.com/v1/watches/{{ $env.REGWATCH_WATCH_ID }}/diffs?limit=5",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.REGWATCH_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "rw-http-diffs-0003",
+      "name": "RegWatch — Get Watch Diffs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json || {};\nconst watch = resp.watch || {};\nconst diffs = Array.isArray(resp.diffs) ? resp.diffs : [];\nconst latest = diffs[0] || null;\n\nconst priceChanges = latest && Array.isArray(latest.price_changes) ? latest.price_changes : [];\nconst priceDeltaLines = priceChanges.slice(0, 10).map((c) => {\n  if (c.summary) return `• ${c.summary}`;\n  if (c.from !== undefined && c.to !== undefined) {\n    const plan = c.plan ? `${c.plan}: ` : '';\n    const cur = c.currency ? ` ${c.currency}` : '';\n    const intv = c.interval ? `/${c.interval}` : '';\n    return `• ${plan}${c.from}${cur}${intv} → ${c.to}${cur}${intv}`;\n  }\n  return `• ${c.type || 'changed'}`;\n});\n\nconst changed = Boolean(latest && (latest.changed || priceChanges.length > 0));\nconst hasProof = Boolean(latest && (latest.has_rfc3161_proof || latest.rfc3161_tsr_b64));\n\nreturn [{\n  json: {\n    changed,\n    watch_id: watch.id || '',\n    watch_label: watch.label || watch.url || 'Monitored page',\n    watch_url: watch.url || '',\n    watch_kind: watch.kind || 'pricing',\n    diff_id: latest ? (latest.id || '') : '',\n    checked_at: latest ? (latest.checked_at || '') : '',\n    summary: latest ? (latest.summary || 'Change detected') : 'No diffs yet',\n    price_change_count: priceChanges.length,\n    price_deltas_text: priceDeltaLines.length ? priceDeltaLines.join('\\n') : 'No structured price deltas detected (see text diff below).',\n    text_diff: latest ? String(latest.text_diff || '').slice(0, 1200) : '',\n    sha256: latest ? (latest.sha256 || '') : '',\n    has_rfc3161_proof: hasProof,\n    rfc3161_tsr_preview: hasProof && latest.rfc3161_tsr_b64 ? String(latest.rfc3161_tsr_b64).slice(0, 48) + '…' : '',\n  },\n}];"
+      },
+      "id": "rw-code-fmt-0004",
+      "name": "Format Latest Diff & Proof",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "rw-c-01",
+              "leftValue": "={{ $json.changed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "rw-c-02",
+              "leftValue": "={{ Number($json.price_change_count ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "rw-if-0005",
+      "name": "IF — Price or Content Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://regwatch.creasework.com/v1/extract",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.REGWATCH_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.watch_url }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "rw-http-ext-0006",
+      "name": "RegWatch — Extract Live Prices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const diff = $('Format Latest Diff & Proof').first().json || {};\nconst extracted = $input.first().json || {};\nconst livePrices = Array.isArray(extracted.prices) ? extracted.prices : [];\nconst liveLine = livePrices.slice(0, 8)\n  .map((p) => (p.plan ? `${p.plan}: ${p.display}` : p.display))\n  .filter(Boolean)\n  .join(' · ');\n\nconst proofLine = diff.has_rfc3161_proof\n  ? `✅ Attached (freetsa.org TSA · TSR \\`${diff.rfc3161_tsr_preview || 'present'}\\`)`\n  : '— (available on Pro/Agency legal watches)';\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `RegWatch Alert: ${diff.watch_label}`.slice(0, 150),\n      emoji: true,\n    },\n  },\n  {\n    type: 'section',\n    fields: [\n      { type: 'mrkdwn', text: `*Page:*\\n<${diff.watch_url}|${diff.watch_label}>` },\n      { type: 'mrkdwn', text: `*Type:*\\n${diff.watch_kind}` },\n      { type: 'mrkdwn', text: `*Summary:*\\n${diff.summary}` },\n      { type: 'mrkdwn', text: `*RFC 3161 Proof:*\\n${proofLine}` },\n    ],\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Price Changes (old → new):*\\n${diff.price_deltas_text}`,\n    },\n  },\n];\n\nif (liveLine) {\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Current Live Prices:*\\n${liveLine}`,\n    },\n  });\n}\n\nif (diff.text_diff) {\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: '```' + String(diff.text_diff).slice(0, 1200) + '```',\n    },\n  });\n}\n\nblocks.push({\n  type: 'context',\n  elements: [\n    {\n      type: 'mrkdwn',\n      text: `RegWatch by Creasework · SHA-256 \\`${String(diff.sha256 || '').slice(0, 20)}\\` · Credits left: ${extracted.credits_remaining ?? '—'} · <https://regwatch.creasework.com/dashboard|Open Dashboard> · <https://regwatch.creasework.com/buy/instant?pack=regwatch_pro_monthly&ref=n8n|Upgrade Pro €79/mo>`,\n    },\n  ],\n});\n\nreturn [{\n  json: {\n    text: `RegWatch Alert: ${diff.watch_label} — ${diff.summary}`,\n    blocks,\n  },\n}];"
+      },
+      "id": "rw-code-slack-0007",
+      "name": "Build Slack Block Kit Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "rw-http-slack-0008",
+      "name": "Slack — Price Change Alert (Block Kit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "rw-noop-0009",
+      "name": "No Change — Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        660
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger — Daily Check": {
+      "main": [
+        [
+          {
+            "node": "RegWatch — Get Watch Diffs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RegWatch — Get Watch Diffs": {
+      "main": [
+        [
+          {
+            "node": "Format Latest Diff & Proof",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Latest Diff & Proof": {
+      "main": [
+        [
+          {
+            "node": "IF — Price or Content Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — Price or Content Changed": {
+      "main": [
+        [
+          {
+            "node": "RegWatch — Extract Live Prices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Change — Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RegWatch — Extract Live Prices": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Block Kit Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Block Kit Payload": {
+      "main": [
+        [
+          {
+            "node": "Slack — Price Change Alert (Block Kit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

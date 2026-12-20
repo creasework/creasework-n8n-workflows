@@ -1,0 +1,332 @@
+{
+  "name": "LeadLens — New Signup Domain Enrichment & Slack Sales Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## LeadLens by Creasework — New Signup Domain Enrichment\n\nDeterministic company enrichment: **56 B2B tech signatures**, live MX / SPF / DMARC, pricing & careers links, socials & GDPR-clean role emails (**zero third-party LLM calls**, hosted on OVHcloud Canada).\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**25 domains/month**, no card):\n   `curl -X POST https://leadlens.creasework.com/v1/keys/free`\n2. Set environment variable `LEADLENS_API_KEY` in n8n (or replace `{{ $env.LEADLENS_API_KEY }}` in the HTTP Request node).\n3. Connect **Slack** and pick `#sales-alerts` and `#signups`.\n4. Send a POST request to the Webhook URL with:\n   `{\"email\": \"ops@stripe.com\"}` or `{\"domain\": \"linear.app\"}`\n\n### Recurring Plans (2 Months Free Annual)\n- **Starter €39/mo** (2,500 domains): https://leadlens.creasework.com/buy/instant?pack=starter_monthly&ref=n8n\n- **Pro €99/mo** (10,000 domains + Batch API & CSV): https://leadlens.creasework.com/buy/instant?pack=pro_monthly&ref=n8n\n- **Agency €249/mo** (50,000 domains): https://leadlens.creasework.com/buy/instant?pack=agency_monthly&ref=n8n\n- Docs: https://leadlens.creasework.com/docs · Support: hello@creasework.com",
+        "height": 340,
+        "width": 540,
+        "color": 5
+      },
+      "id": "ll-note-0001",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leadlens-signup",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "ll-webhook-0002",
+      "name": "Webhook — New Signup",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        480
+      ],
+      "webhookId": "leadlens-new-signup"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ll-f-01",
+              "name": "signup_email",
+              "value": "={{ String($json.body?.email || $json.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "ll-f-02",
+              "name": "domain",
+              "value": "={{ String($json.body?.domain || $json.domain || (String($json.body?.email || $json.email || '').split('@')[1] || '')).trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ll-set-0003",
+      "name": "Extract Company Domain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ll-b-01",
+              "leftValue": "={{ $json.domain }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "ll-b-02",
+              "leftValue": "={{ /^(gmail|googlemail|yahoo|outlook|hotmail|live|icloud|me|proton|protonmail|gmx|aol)\\./i.test($json.domain) }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ll-if-biz-0004",
+      "name": "IF — Business Domain (Skip Free Mail)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://leadlens.creasework.com/v1/enrich",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.LEADLENS_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: $json.domain }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "ll-http-0005",
+      "name": "LeadLens — Enrich Domain",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json || {};\nconst c = item.company || {};\nconst e = item.email_infra || {};\nconst kp = item.key_pages || {};\nconst so = item.socials || {};\nconst sg = item.signals || {};\nconst tech = Array.isArray(item.tech_stack) ? item.tech_stack : [];\nconst emails = Array.isArray(item.public_emails) ? item.public_emails : [];\n\nlet score = 0;\nif (sg.is_b2b_saas_likely) score += 30;\nif (sg.has_pricing_page) score += 20;\nif (sg.is_hiring) score += 15;\nif (sg.uses_stripe) score += 15;\nif (e.has_spf) score += 5;\nif (e.has_dmarc) score += 5;\nif (tech.length >= 3) score += 10;\nelse if (tech.length >= 1) score += 5;\nscore = Math.min(100, score);\n\nreturn [{\n  json: {\n    domain: c.domain || item.domain || '',\n    company_name: c.name || c.domain || item.domain || '',\n    tagline: c.tagline || '',\n    lead_score: score,\n    is_b2b_saas_likely: Boolean(sg.is_b2b_saas_likely),\n    has_pricing_page: Boolean(sg.has_pricing_page),\n    is_hiring: Boolean(sg.is_hiring),\n    uses_stripe: Boolean(sg.uses_stripe),\n    tech_stack: tech.join(', ') || 'none detected',\n    tech_count: tech.length,\n    email_provider: e.provider || 'Custom/Other',\n    spf_dmarc: `SPF:${e.has_spf ? 'OK' : 'Missing'} / DMARC:${e.has_dmarc ? 'OK' : 'Missing'}`,\n    pricing_url: kp.pricing || '',\n    careers_url: kp.careers || '',\n    linkedin_url: so.linkedin || '',\n    role_emails: emails.join(', ') || 'none',\n    credits_remaining: item.credits_remaining ?? null,\n    response_ms: sg.response_ms ?? null\n  }\n}];"
+      },
+      "id": "ll-code-0006",
+      "name": "Compute B2B Lead Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "ll-s-01",
+              "leftValue": "={{ Number($json.lead_score ?? 0) }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "ll-s-02",
+              "leftValue": "={{ Boolean($json.is_b2b_saas_likely) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "ll-if-hi-0007",
+      "name": "IF — High-Intent B2B SaaS",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales-alerts",
+          "mode": "name"
+        },
+        "text": "={{ `*High-intent B2B signup:* ${$json.company_name} (${$json.domain}) — Score *${$json.lead_score}/100*\n• *Tagline:* ${$json.tagline || '—'}\n• *Signals:* Pricing=${$json.has_pricing_page ? 'Yes' : 'No'} | Hiring=${$json.is_hiring ? 'Yes' : 'No'} | Stripe=${$json.uses_stripe ? 'Yes' : 'No'} | B2B SaaS=${$json.is_b2b_saas_likely ? 'Yes' : 'No'}\n• *Tech Stack (${$json.tech_count}):* ${$json.tech_stack}\n• *Email Infra:* ${$json.email_provider} (${$json.spf_dmarc})\n• *Links:* ${$json.pricing_url || 'no pricing'} | ${$json.careers_url || 'no careers'} | ${$json.linkedin_url || 'no LinkedIn'}\n• *Role Emails:* ${$json.role_emails}` }}",
+        "otherOptions": {}
+      },
+      "id": "ll-slack-hi-0008",
+      "name": "Slack — High-Intent Sales Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#signups",
+          "mode": "name"
+        },
+        "text": "={{ `New signup enriched: *${$json.company_name}* (${$json.domain}) — Score ${$json.lead_score}/100 | Mail: ${$json.email_provider} | Tech: ${$json.tech_stack}` }}",
+        "otherOptions": {}
+      },
+      "id": "ll-slack-std-0009",
+      "name": "Slack — Standard Signup Log",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        580
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook — New Signup": {
+      "main": [
+        [
+          {
+            "node": "Extract Company Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Company Domain": {
+      "main": [
+        [
+          {
+            "node": "IF — Business Domain (Skip Free Mail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — Business Domain (Skip Free Mail)": {
+      "main": [
+        [
+          {
+            "node": "LeadLens — Enrich Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LeadLens — Enrich Domain": {
+      "main": [
+        [
+          {
+            "node": "Compute B2B Lead Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute B2B Lead Score": {
+      "main": [
+        [
+          {
+            "node": "IF — High-Intent B2B SaaS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — High-Intent B2B SaaS": {
+      "main": [
+        [
+          {
+            "node": "Slack — High-Intent Sales Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack — Standard Signup Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "leadlens"
+    },
+    {
+      "name": "enrichment"
+    },
+    {
+      "name": "b2b-saas"
+    },
+    {
+      "name": "revops"
+    }
+  ]
+}

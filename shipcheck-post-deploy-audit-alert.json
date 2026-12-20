@@ -1,0 +1,364 @@
+{
+  "name": "ShipCheck — Post-Deploy 6-Pillar Audit & Incident Alert (Slack / Discord)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ShipCheck by Creasework — Post-Deploy Website QA Alert\n\nTriggered after every deploy (Vercel, Netlify, GitHub Actions, Railway, Render, etc.). Runs a 6-pillar live audit (**Uptime/TTFB, SSL expiry, Security Headers, Broken Links, SEO/AI readiness, Email DNS**) and alerts Slack or Discord if `critical_count > 0` or `score < 80`.\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**10 audits/month + 1 daily site**, no card):\n   `curl -X POST https://shipcheck.creasework.com/v1/keys/free`\n2. Set n8n environment variables:\n   - `SHIPCHECK_API_KEY` (`sc_...`)\n   - `DEPLOY_SITE_URL` (fallback URL when webhook payload omits `url`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n   - `DISCORD_WEBHOOK_URL` (optional — enable the disabled Discord node if needed)\n3. Point your deploy webhook at the Webhook node URL with JSON:\n   `{\"url\": \"https://your-site.com\", \"deploy_ref\": \"main@a1b2c3d\"}`\n\n### Recurring Plans (2 Months Free Annual)\n- **Starter €19/mo** (5 sites, hourly, 500 audits/mo): https://shipcheck.creasework.com/buy/instant?pack=starter_monthly&ref=n8n\n- **Pro €49/mo** (25 sites, 15-min, 5,000 audits/mo): https://shipcheck.creasework.com/buy/instant?pack=pro_monthly&ref=n8n\n- **Agency €149/mo** (100 sites, 5-min, 25,000 audits/mo, white-label PDF reports): https://shipcheck.creasework.com/buy/instant?pack=agency_monthly&ref=n8n\n- Docs: https://shipcheck.creasework.com/pricing · Support: hello@creasework.com",
+        "height": 420,
+        "width": 560,
+        "color": 5
+      },
+      "id": "sc-note-0001",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shipcheck-deploy-audit",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "sc-webhook-0002",
+      "name": "Webhook — Post-Deploy Hook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        540
+      ],
+      "webhookId": "shipcheck-post-deploy-audit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://shipcheck.creasework.com/v1/audit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.SHIPCHECK_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.body?.url || $json.url || $env.DEPLOY_SITE_URL, save_report: true }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "sc-http-audit-0003",
+      "name": "ShipCheck — Run Site Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sc-f-01",
+              "name": "url",
+              "value": "={{ $json.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-02",
+              "name": "score",
+              "value": "={{ Number($json.score ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-03",
+              "name": "grade",
+              "value": "={{ $json.grade ?? 'F' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-04",
+              "name": "critical_count",
+              "value": "={{ Number($json.critical_count ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-05",
+              "name": "warning_count",
+              "value": "={{ Number($json.warning_count ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-06",
+              "name": "ssl_days_left",
+              "value": "={{ $json.ssl_days_left ?? $json.checks?.tls?.days_remaining ?? 'n/a' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-07",
+              "name": "http_status",
+              "value": "={{ String($json.checks?.uptime?.http_status ?? '—') }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-08",
+              "name": "ttfb_ms",
+              "value": "={{ Number($json.checks?.uptime?.ttfb_ms ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-09",
+              "name": "broken_count",
+              "value": "={{ Number($json.checks?.broken_links?.broken_count ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-10",
+              "name": "broken_links_checked",
+              "value": "={{ Number($json.checks?.broken_links?.checked_count ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "sc-f-11",
+              "name": "broken_urls",
+              "value": "={{ Array.isArray($json.checks?.broken_links?.broken) ? $json.checks.broken_links.broken.slice(0, 5).map(b => typeof b === 'string' ? b : (b.url || JSON.stringify(b))).join(', ') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-12",
+              "name": "top_issues",
+              "value": "={{ Array.isArray($json.issues) ? $json.issues.slice(0, 5).map(i => `• [${String(i.severity || i.status || 'warn').toUpperCase()}] ${i.title}`).join('\\n') : 'No issue details.' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-13",
+              "name": "report_id",
+              "value": "={{ $json.report_id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-14",
+              "name": "report_url",
+              "value": "={{ $json.report_url ?? 'https://shipcheck.creasework.com/dashboard' }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-15",
+              "name": "credits_remaining",
+              "value": "={{ String($json.credits_remaining ?? '—') }}",
+              "type": "string"
+            },
+            {
+              "id": "sc-f-16",
+              "name": "deploy_ref",
+              "value": "={{ $('Webhook — Post-Deploy Hook').first().json.body?.deploy_ref || $('Webhook — Post-Deploy Hook').first().json.deploy_ref || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sc-set-0004",
+      "name": "Normalize Audit Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        740,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "sc-c-01",
+              "leftValue": "={{ Number($json.critical_count ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "sc-c-02",
+              "leftValue": "={{ Number($json.score ?? 100) }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "sc-if-0005",
+      "name": "IF — Critical Issues or Score < 80",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `ShipCheck Alert: ${$json.url} scored ${$json.score}/100 (Grade ${$json.grade}) — ${$json.critical_count} critical, ${$json.broken_count} broken links`, blocks: [ { type: 'header', text: { type: 'plain_text', text: `ShipCheck Post-Deploy Alert — Grade ${$json.grade} (${$json.score}/100)`.slice(0, 150), emoji: true } }, { type: 'section', fields: [ { type: 'mrkdwn', text: `*Site:*\\n${$json.url}` }, { type: 'mrkdwn', text: `*HTTP / TTFB:*\\n${$json.http_status} · ${$json.ttfb_ms} ms` }, { type: 'mrkdwn', text: `*SSL Days Left:*\\n${$json.ssl_days_left}` }, { type: 'mrkdwn', text: `*Broken Links:*\\n${$json.broken_count} / ${$json.broken_links_checked}` }, { type: 'mrkdwn', text: `*Issues:*\\n${$json.critical_count} critical · ${$json.warning_count} warnings` }, { type: 'mrkdwn', text: `*Deploy Ref:*\\n${$json.deploy_ref || '—'}` } ] }, { type: 'section', text: { type: 'mrkdwn', text: `*Top Issues:*\\n${$json.top_issues}${$json.broken_urls ? '\\n*Broken:* ' + $json.broken_urls : ''}` } }, { type: 'context', elements: [ { type: 'mrkdwn', text: `<${$json.report_url}|Open Full Report> · ShipCheck by Creasework · Credits left: ${$json.credits_remaining} · <https://shipcheck.creasework.com/buy/instant?pack=pro_monthly&ref=n8n|Upgrade Pro €49/mo>` } ] } ] }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "sc-http-slack-0006",
+      "name": "Slack — Incident Alert (Block Kit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ username: 'ShipCheck', embeds: [ { title: `Post-Deploy Alert — Grade ${$json.grade} (${$json.score}/100)`, url: $json.report_url, color: Number($json.critical_count) > 0 ? 15158332 : 15105570, description: `${$json.url}${$json.deploy_ref ? ' (' + $json.deploy_ref + ')' : ''}\\n\\n${$json.top_issues}${$json.broken_urls ? '\\n\\n**Broken:** ' + $json.broken_urls : ''}`.slice(0, 3800), fields: [ { name: 'SSL Days Left', value: String($json.ssl_days_left), inline: true }, { name: 'Broken Links', value: `${$json.broken_count} / ${$json.broken_links_checked}`, inline: true }, { name: 'Critical / Warn', value: `${$json.critical_count} / ${$json.warning_count}`, inline: true }, { name: 'HTTP / TTFB', value: `${$json.http_status} · ${$json.ttfb_ms} ms`, inline: true } ], footer: { text: `ShipCheck by Creasework · Credits left: ${$json.credits_remaining}` } } ] }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "sc-http-discord-0007",
+      "name": "Discord — Incident Embed (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        540
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "id": "sc-noop-0008",
+      "name": "Deploy Healthy — Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook — Post-Deploy Hook": {
+      "main": [
+        [
+          {
+            "node": "ShipCheck — Run Site Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ShipCheck — Run Site Audit": {
+      "main": [
+        [
+          {
+            "node": "Normalize Audit Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Audit Summary": {
+      "main": [
+        [
+          {
+            "node": "IF — Critical Issues or Score < 80",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — Critical Issues or Score < 80": {
+      "main": [
+        [
+          {
+            "node": "Slack — Incident Alert (Block Kit)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Discord — Incident Embed (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deploy Healthy — Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
