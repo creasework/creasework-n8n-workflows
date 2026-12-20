@@ -8,8 +8,12 @@ Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's
 | :--- | :--- | :--- | :--- | :--- |
 | `docparse-invoice-to-sheets-fec.json` | **DocParse** | Webhook (`invoice_url`) → `POST /v1/parse/url?format=json` → Format Invoice + DGFiP 18-column French FEC → Google Sheets append → IF low confidence / warnings → Slack `#finance-review` or `#finance-log` | 15 docs/mo | [Starter €29/mo](https://docparse.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €79/mo](https://docparse.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €199/mo](https://docparse.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
 | `leadlens-new-signup-enrichment.json` | **LeadLens** | Webhook (`email` or `domain`) → skip free mail → `POST /v1/enrich` → Score 0–100 → IF high-intent B2B SaaS → Slack `#sales-alerts` or `#signups` | 25 domains/mo | [Starter €39/mo](https://leadlens.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €99/mo](https://leadlens.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €249/mo](https://leadlens.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
+| `regwatch-competitor-pricing-slack.json` | **RegWatch** | Daily schedule → `GET /v1/watches/:id/diffs` → IF changed → `POST /v1/extract` → Slack Block Kit `$old → $new` + RFC 3161 proof alert | 15 extracts/mo | [Starter €29/mo](https://regwatch.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €79/mo](https://regwatch.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €199/mo](https://regwatch.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
+| `shipcheck-post-deploy-audit-alert.json` | **ShipCheck** | Deploy webhook → `POST /v1/audit` → IF `critical_count > 0` or `score < 80` → Slack/Discord incident alert + `/report/:id` | 10 audits/mo | [Starter €19/mo](https://shipcheck.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €49/mo](https://shipcheck.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €149/mo](https://shipcheck.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
+| `geopulse-weekly-ai-seo-slack.json` | **GeoPulse** | Weekly schedule → `POST /v1/audit` → IF AI bot blocked, `!llms_txt_exists` or `score < 80` → Slack Block Kit alert + `/report/:id` | 15 audits/mo | [Starter €29/mo](https://geopulse.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €79/mo](https://geopulse.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €199/mo](https://geopulse.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
+| `vatproof-new-customer-kyb-slack.json` | **VatProof** | Webhook (`vat`, `siret`, `iban`) → `POST /v1/kyb` (`rfc3161: true`) → IF invalid or ceased → Slack `#compliance-alerts` vs `#compliance-log` | 25 checks/mo | [Starter €39/mo](https://vatproof.creasework.com/buy/instant?pack=starter_monthly&ref=n8n) · [Pro €99/mo](https://vatproof.creasework.com/buy/instant?pack=pro_monthly&ref=n8n) · [Agency €249/mo](https://vatproof.creasework.com/buy/instant?pack=agency_monthly&ref=n8n) |
 
-*(Sibling workflows for **RegWatch** and **ShipCheck** live in this same directory: `regwatch-competitor-pricing-slack.json` and `shipcheck-post-deploy-audit-alert.json`.)*
+> **Founding members:** use code **`FOUNDING20`** at checkout for **20% off your first 3 months** across all 6 products above.
 
 ## 60-Second Import Guide
 
@@ -25,6 +29,8 @@ Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's
 3. Set the matching environment variable in n8n (or paste the key into the `X-API-Key` header of the HTTP Request node):
    - `DOCPARSE_API_KEY` (`dp_...`)
    - `LEADLENS_API_KEY` (`ll_...`)
+   - `REGWATCH_API_KEY` / `SHIPCHECK_API_KEY` / `GEOPULSE_API_KEY` / `VATPROOF_API_KEY`
+   - `SLACK_WEBHOOK_URL` (and optional `DISCORD_WEBHOOK_URL` for ShipCheck)
 4. Attach your **Google Sheets** / **Slack** credentials in n8n, replace `REPLACE_WITH_GOOGLE_SHEET_ID` (for DocParse), and activate the workflow.
 
 ## Test Payloads

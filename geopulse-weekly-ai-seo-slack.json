@@ -1,0 +1,270 @@
+{
+  "name": "GeoPulse — Weekly AI Search & llms.txt Readiness Alert (Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## GeoPulse by Creasework — Weekly AI Search & GEO Audit\n\nRuns every Monday at 08:00 UTC to verify ChatGPT (`OAI-SearchBot`), Claude (`ClaudeBot`), and Perplexity (`PerplexityBot`) can crawl and cite your site — alerts Slack if any AI bot gets blocked, `/llms.txt` disappears, or score drops below `80`.\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**15 audits/month + 1 monitored domain**, no card):\n   `curl -X POST https://geopulse.creasework.com/v1/keys/free`\n2. Set n8n environment variables:\n   - `GEOPULSE_API_KEY` (`gp_...`)\n   - `SITE_URL` (`https://your-site.com`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n3. Activate the workflow.\n\n### Recurring Plans (2 Months Free Annual)\n- **Starter €29/mo** (5 domains, hourly, 500 audits/mo): https://geopulse.creasework.com/buy/instant?pack=starter_monthly&ref=n8n\n- **Pro €79/mo** (25 domains, 15-min, 2,500 audits/mo + Competitor Compare): https://geopulse.creasework.com/buy/instant?pack=pro_monthly&ref=n8n\n- **Agency €199/mo** (100 domains, 5-min, 10,000 audits/mo + white-label PDF): https://geopulse.creasework.com/buy/instant?pack=agency_monthly&ref=n8n\n- Docs: https://geopulse.creasework.com/docs · Support: hello@creasework.com",
+        "height": 410,
+        "width": 560,
+        "color": 4
+      },
+      "id": "gp-note-0001",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "gp-cron-0002",
+      "name": "Schedule Trigger — Weekly Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://geopulse.creasework.com/v1/audit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.GEOPULSE_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $env.SITE_URL, save_report: true }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "gp-http-audit-0003",
+      "name": "GeoPulse — Audit AI Search Readiness",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json || {};\nconst bots = Array.isArray(r.bots) ? r.bots : [];\nconst blockedBots = bots.filter((b) => b && b.allowed === false).map((b) => b.bot);\nconst allowedCount = bots.filter((b) => b && b.allowed !== false).length;\nconst llmsExists = Boolean(r.llms_txt_exists || r.checks?.llms_txt?.status === \"pass\");\nconst score = Number(r.score ?? 0);\nconst issues = Array.isArray(r.issues) ? r.issues : [];\nconst topFixes = issues.slice(0, 4).map((i) => \"• [\" + String(i.severity || i.status || \"warn\").toUpperCase() + \"] \" + (i.title || i.pillar || \"Check\") + (i.fix ? \" — \" + i.fix : \"\"));\nreturn [{\n  json: {\n    url: r.url || r.input_url || \"\",\n    score,\n    grade: r.grade || \"F\",\n    llms_txt_exists: llmsExists,\n    blocked_bots: blockedBots,\n    blocked_bots_text: blockedBots.length ? blockedBots.join(\", \") : \"None (all checked bots allowed)\",\n    blocked_count: blockedBots.length,\n    allowed_count: allowedCount,\n    total_bots: bots.length,\n    is_js_blank: Boolean(r.is_js_blank),\n    waf_risk: r.waf_risk || r.checks?.waf?.risk || \"unknown\",\n    has_generated_llms_txt: Boolean(r.generated_llms_txt),\n    top_fixes_text: topFixes.length ? topFixes.join(\"\\n\") : \"No critical fixes reported.\",\n    report_url: r.report_url || \"https://geopulse.creasework.com/dashboard\",\n    credits_remaining: r.credits_remaining ?? \"—\",\n    alert_needed: blockedBots.length > 0 || !llmsExists || score < 80,\n  },\n}];"
+      },
+      "id": "gp-code-fmt-0004",
+      "name": "Format AI Search Score & Bot Matrix",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "gp-c-01",
+              "leftValue": "={{ Number($json.blocked_count ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "gp-c-02",
+              "leftValue": "={{ $json.llms_txt_exists }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "gp-c-03",
+              "leftValue": "={{ Number($json.score ?? 100) }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "gp-if-0005",
+      "name": "IF — Bot Blocked, No llms.txt, or Score < 80",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json || {};\nconst statusEmoji = d.blocked_count > 0 || d.score < 60 ? \"🚨\" : \"⚠️\";\nconst blocks = [\n  {\n    type: \"header\",\n    text: { type: \"plain_text\", text: (statusEmoji + \" GeoPulse AI Search Alert — Grade \" + d.grade + \" (\" + d.score + \"/100)\").slice(0, 150), emoji: true },\n  },\n  {\n    type: \"section\",\n    fields: [\n      { type: \"mrkdwn\", text: \"*Site:*\\n\" + (d.url || \"—\") },\n      { type: \"mrkdwn\", text: \"*AI Bots Allowed:*\\n\" + d.allowed_count + \" / \" + d.total_bots },\n      { type: \"mrkdwn\", text: \"*Blocked Bots:*\\n\" + d.blocked_bots_text },\n      { type: \"mrkdwn\", text: \"*/llms.txt:*\\n\" + (d.llms_txt_exists ? \"✅ Present\" : \"❌ Missing (auto-draft available)\") },\n      { type: \"mrkdwn\", text: \"*JS-Free Shell:*\\n\" + (d.is_js_blank ? \"❌ Blank SPA shell\" : \"✅ Readable HTML\") },\n      { type: \"mrkdwn\", text: \"*WAF / Bot Risk:*\\n\" + d.waf_risk },\n    ],\n  },\n  { type: \"section\", text: { type: \"mrkdwn\", text: \"*Top Fixes:*\\n\" + d.top_fixes_text } },\n  {\n    type: \"context\",\n    elements: [{ type: \"mrkdwn\", text: \"<\" + d.report_url + \"|Open Full Report> · GeoPulse by Creasework · Credits left: \" + d.credits_remaining + \" · <https://geopulse.creasework.com/buy/instant?pack=pro_monthly&ref=n8n|Upgrade Pro €79/mo>\" }],\n  },\n];\nreturn [{\n  json: {\n    text: \"GeoPulse Alert: \" + d.url + \" scored \" + d.score + \"/100 (Grade \" + d.grade + \"), blocked bots: \" + d.blocked_count + \", /llms.txt: \" + (d.llms_txt_exists ? \"ok\" : \"missing\"),\n    blocks,\n  },\n}];"
+      },
+      "id": "gp-code-slack-0006",
+      "name": "Build Slack Block Kit Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "gp-http-slack-0007",
+      "name": "Slack — AI Search Alert (Block Kit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "gp-noop-0008",
+      "name": "AI Search Healthy — Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        660
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger — Weekly Check": {
+      "main": [
+        [
+          {
+            "node": "GeoPulse — Audit AI Search Readiness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GeoPulse — Audit AI Search Readiness": {
+      "main": [
+        [
+          {
+            "node": "Format AI Search Score & Bot Matrix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Search Score & Bot Matrix": {
+      "main": [
+        [
+          {
+            "node": "IF — Bot Blocked, No llms.txt, or Score < 80",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF — Bot Blocked, No llms.txt, or Score < 80": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Block Kit Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Search Healthy — Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Block Kit Payload": {
+      "main": [
+        [
+          {
+            "node": "Slack — AI Search Alert (Block Kit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
