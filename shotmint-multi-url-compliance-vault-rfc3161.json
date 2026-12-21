@@ -1,0 +1,1171 @@
+{
+  "name": "Automated Multi-URL Web Compliance Vault & Change Detection (Shotmint RFC 3161, Sheets & Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated Multi-URL Web Compliance Vault & Change Detection\n\n### What this workflow does\n- Runs on a **weekly schedule (Mondays 08:00 UTC)** or on demand via a **POST Webhook** before a release or legal update.\n- Reads a multi-URL watchlist from **Google Sheets** (`Compliance_Watchlist`), validates and deduplicates active URLs, and matches them against your existing **Shotmint** schedules (`GET /v1/schedules`) to **prevent duplicate schedule creation**.\n- Loops through each monitored page sequentially (rate-limit safe), triggers an immediate **ProofVault RFC 3161 capture** (`POST /v1/schedules/:id/run`) generating a full screenshot/PDF, **SHA-256 digest**, and `freetsa.org` timestamp token with a public `/verify/:id` link.\n- **Detects content changes** by comparing `current_sha256` against the sheet's `last_sha256`, writes state back to `Compliance_Watchlist`, appends every run to an immutable `Audit_Log` tab, **escalates changes immediately via Slack + Email**, isolates single-URL failures cleanly, posts an **Executive Weekly Compliance Digest**, and guards crashes with an **Error Trigger**.\n\n### Who this is for\n- Legal, privacy, and compliance ops teams archiving Terms of Service, Privacy Policies, DPAs, and pricing disclosures\n- SaaS teams needing auditable evidence of public claims before product launches\n- Agencies maintaining recurring compliance logs across client websites\n\n### Google Sheets structure (2 tabs)\n1. **`Compliance_Watchlist`** columns: `url`, `label`, `cadence`, `active`, `schedule_id`, `last_sha256`, `last_verify_url`, `last_checked_at`, `last_status`, `owner_email`\n2. **`Audit_Log`** columns: `checked_at`, `label`, `url`, `audit_status`, `previous_sha256`, `current_sha256`, `verify_url`, `credits_used`, `schedule_id`, `error_message`\n\n### Setup steps (4 minutes)\n1. **Shotmint API key:** Mint a free key (`POST https://shotmint.creasework.com/v1/keys/free`) or subscribe at https://shotmint.creasework.com/pricing?ref=n8n — ProofVault `evidence_rfc3161` requires **Pro (€39/mo, 5 credits/capture; 20% off first 3 months auto-applied via `FOUNDING20`)**.\n2. **n8n HTTP Header Auth credential:** Header Name `X-API-Key`, Value `YOUR_SHOTMINT_API_KEY`. Assign it to the 3 Shotmint HTTP Request nodes.\n3. **Google Sheets, Slack & SMTP credentials:** Connect OAuth2 on the 3 Google Sheets nodes (replace `REPLACE_WITH_GOOGLE_SHEET_ID`), connect Slack on the 3 Slack nodes, and connect SMTP on **Escalate Change via Email**.\n4. **Test & activate:** Add 2–3 rows with `active = TRUE` to `Compliance_Watchlist`, run **Test workflow**, verify `Audit_Log` + Slack digest, then toggle **Active**.\n\n### Technical proof disclaimer\nRFC 3161 timestamps are issued via `freetsa.org` alongside a SHA-256 manifest. They provide technical proof that captured content existed at a given time — they are **not** a notary, bailiff, or eIDAS-qualified legal timestamp. Processed on Creasework's dedicated server (**OVHcloud Canada**).\n\n- Docs: https://shotmint.creasework.com/docs\n- Dashboard: https://shotmint.creasework.com/proofvault\n- Support: hello@creasework.com",
+        "height": 1160,
+        "width": 470,
+        "color": 7
+      },
+      "id": "note-overview-v3",
+      "name": "Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Dual Triggers, Watchlist Load & Input Hygiene\n- Triggers every **Monday at 08:00 UTC** OR on demand via **`POST /compliance-audit`** webhook.\n- Loads `Compliance_Watchlist` from Google Sheets, filters `active = true` rows, validates `http(s)://` URLs, normalizes cadences, and deduplicates URLs.\n- Stops cleanly via **Has Active URLs?** if the watchlist is empty or malformed.",
+        "height": 680,
+        "width": 940,
+        "color": 5
+      },
+      "id": "note-sec1-v3",
+      "name": "Section 1 — Triggers & Validation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Duplicate-Safe Schedule Sync & Sequential Loop\n- Fetches existing Shotmint schedules **once** (`GET /v1/schedules`, `executeOnce: true`) and matches them by `schedule_id` or normalized URL so duplicate schedules are never created.\n- Processes **1 URL per iteration** via **Loop Over Monitored URLs** (rate-limit safe for headless Chromium + TSA signing).\n- Creates a new `evidence_rfc3161` schedule only when no matching schedule exists.",
+        "height": 740,
+        "width": 1440,
+        "color": 6
+      },
+      "id": "note-sec2-v3",
+      "name": "Section 2 — Deduplication & Loop",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. RFC 3161 Capture, Failure Isolation & SHA-256 Diff\n- Calls `POST /v1/schedules/:id/run` (90s timeout, **`continueRegularOutput` on error**) so one unreachable URL or quota error never halts the remaining watchlist.\n- Extracts `sha256`, `verify_url`, `proof_zip_url`, and `credits_used`, compares against `previous_sha256`, and routes failures to an immediate Slack alert before continuing the loop.",
+        "height": 740,
+        "width": 1060,
+        "color": 3
+      },
+      "id": "note-sec3-v3",
+      "name": "Section 3 — Capture & Diff Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2900,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Audit Persistence & Conditional Change Escalation\n- Writes updated `schedule_id`, `last_sha256`, and `last_verify_url` back to `Compliance_Watchlist` and appends every capture to `Audit_Log`.\n- If **SHA-256 changed** since the prior proof, immediately alerts **Slack (`#compliance-alerts`)** and emails the page `owner_email` with old vs new hashes and the `/verify/:id` proof.\n- Preserves a clean summary object and pauses **1 second** before looping to the next URL.",
+        "height": 740,
+        "width": 1540,
+        "color": 4
+      },
+      "id": "note-sec4-v3",
+      "name": "Section 4 — Persistence & Escalation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4000,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. Executive Weekly Compliance Digest\n- Runs once on the **`done`** branch after all monitored URLs finish processing.\n- Aggregates counts (`changed`, `baseline`, `unchanged`, `failed`, total credits) and posts one scannable audit digest to **`#compliance-archives`**.",
+        "height": 340,
+        "width": 780,
+        "color": 2
+      },
+      "id": "note-sec5-v3",
+      "name": "Section 5 — Executive Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        840
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 6. Global Error Trigger Safety Net\n- Catches any unexpected workflow-level crash (e.g., revoked OAuth token or network outage) and notifies **`#compliance-alerts`** with the failing node and execution ID.",
+        "height": 340,
+        "width": 780,
+        "color": 1
+      },
+      "id": "note-sec6-v3",
+      "name": "Section 6 — Crash Safety Net",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        840
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "trigger-weekly-v3",
+      "name": "Every Monday 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "compliance-audit",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "trigger-webhook-v3",
+      "name": "On-Demand Audit Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        500,
+        460
+      ],
+      "webhookId": "compliance-audit-trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Compliance_Watchlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-watchlist-v3",
+      "name": "Read Compliance Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        740,
+        350
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const validCadences = new Set(['hourly', 'daily', 'weekly', 'monthly']);\nconst seen = new Set();\nconst cleaned = [];\nlet skipped = 0;\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const activeRaw = String(row.active ?? 'true').trim().toLowerCase();\n  if (['false', '0', 'no', 'paused', 'off'].includes(activeRaw)) {\n    skipped++;\n    continue;\n  }\n  let rawUrl = String(row.url || '').trim();\n  if (!rawUrl) {\n    skipped++;\n    continue;\n  }\n  if (!/^https?:\\/\\//i.test(rawUrl)) rawUrl = `https://${rawUrl}`;\n  let normalizedUrl;\n  try {\n    const parsed = new URL(rawUrl);\n    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');\n    normalizedUrl = parsed.toString();\n  } catch {\n    skipped++;\n    continue;\n  }\n  const dedupeKey = normalizedUrl.toLowerCase();\n  if (seen.has(dedupeKey)) {\n    skipped++;\n    continue;\n  }\n  seen.add(dedupeKey);\n  const rawCadence = String(row.cadence || 'weekly').trim().toLowerCase();\n  cleaned.push({\n    json: {\n      has_items: true,\n      url: normalizedUrl,\n      label: String(row.label || new URL(normalizedUrl).hostname).trim().slice(0, 100),\n      cadence: validCadences.has(rawCadence) ? rawCadence : 'weekly',\n      existing_schedule_id: String(row.schedule_id || '').trim(),\n      previous_sha256: String(row.last_sha256 || '').trim(),\n      owner_email: String(row.owner_email || 'compliance@example.com').trim(),\n      skipped_rows: skipped\n    }\n  });\n}\n\nif (!cleaned.length) {\n  return [{ json: { has_items: false, skipped_rows: skipped } }];\n}\nreturn cleaned;"
+      },
+      "id": "code-validate-urls-v3",
+      "name": "Validate & Normalize URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-items",
+              "leftValue": "={{ $json.has_items }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-urls-v3",
+      "name": "Has Active URLs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        350
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "noop-empty-v3",
+      "name": "Stop Empty Watchlist Run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://shotmint.creasework.com/v1/schedules",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-list-schedules-v3",
+      "name": "List Existing Shotmint Schedules",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1480,
+        350
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SHOTMINT_CREDENTIAL_ID",
+          "name": "Shotmint API Key (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json || {};\nconst existingSchedules = Array.isArray(resp.schedules) ? resp.schedules : [];\nconst byId = new Map();\nconst byUrl = new Map();\n\nfor (const s of existingSchedules) {\n  if (s && s.id) byId.set(String(s.id), s);\n  if (s && s.url && s.mode === 'evidence_rfc3161') {\n    byUrl.set(String(s.url).trim().toLowerCase(), s);\n  }\n}\n\nconst watchlist = $('Validate & Normalize URLs').all().filter(i => i.json && i.json.has_items);\nreturn watchlist.map(item => {\n  const row = item.json;\n  const match = (row.existing_schedule_id && byId.get(row.existing_schedule_id))\n    || byUrl.get(String(row.url).toLowerCase())\n    || null;\n  return {\n    json: {\n      ...row,\n      resolved_schedule_id: match ? String(match.id) : '',\n      previous_sha256: row.previous_sha256 || (match && match.last_hash ? String(match.last_hash) : '')\n    }\n  };\n});"
+      },
+      "id": "code-match-schedules-v3",
+      "name": "Match Existing Schedule IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-urls-v3",
+      "name": "Loop Over Monitored URLs",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1960,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-schedule-id",
+              "leftValue": "={{ $json.resolved_schedule_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-schedule-exists-v3",
+      "name": "Schedule Already Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://shotmint.creasework.com/v1/schedules",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": {{ JSON.stringify($json.url) }},\n  \"mode\": \"evidence_rfc3161\",\n  \"cadence\": {{ JSON.stringify($json.cadence) }},\n  \"label\": {{ JSON.stringify($json.label) }},\n  \"run_now\": false\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-create-schedule-v3",
+      "name": "Create ProofVault Schedule",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        580
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SHOTMINT_CREDENTIAL_ID",
+          "name": "Shotmint API Key (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ctx-schedule-id",
+              "name": "schedule_id",
+              "value": "={{ $json.id || $json.schedule?.id || $('Loop Over Monitored URLs').first().json.resolved_schedule_id || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-url",
+              "name": "url",
+              "value": "={{ $('Loop Over Monitored URLs').first().json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-label",
+              "name": "label",
+              "value": "={{ $('Loop Over Monitored URLs').first().json.label }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-prev-sha",
+              "name": "previous_sha256",
+              "value": "={{ $('Loop Over Monitored URLs').first().json.previous_sha256 }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-owner-email",
+              "name": "owner_email",
+              "value": "={{ $('Loop Over Monitored URLs').first().json.owner_email }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-create-error",
+              "name": "create_error",
+              "value": "={{ $json.error?.message || (typeof $json.error === 'string' ? $json.error : '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-capture-context-v3",
+      "name": "Prepare Capture Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2660,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://shotmint.creasework.com/v1/schedules/{{ $json.schedule_id }}/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "http-run-capture-v3",
+      "name": "Run ProofVault RFC 3161 Capture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        440
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SHOTMINT_CREDENTIAL_ID",
+          "name": "Shotmint API Key (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Prepare Capture Context').first().json;\nconst res = $input.first().json || {};\nconst run = res.run || {};\nconst errMsg = ctx.create_error\n  || run.error\n  || (typeof res.error === 'string' ? res.error : (res.error?.message || ''));\nconst captureOk = Boolean(!ctx.create_error && res.ok && run.status === 'ok' && run.sha256);\nconst currentSha = String(run.sha256 || '');\nconst prevSha = String(ctx.previous_sha256 || '');\nconst contentChanged = Boolean(captureOk && prevSha && currentSha && prevSha !== currentSha);\nconst isBaseline = Boolean(captureOk && !prevSha);\nconst verifyId = String(run.verify_id || '');\nconst verifyUrl = run.verify_url || (verifyId ? `https://shotmint.creasework.com/verify/${verifyId}` : 'https://shotmint.creasework.com/proofvault');\nconst auditStatus = !captureOk ? 'FAILED' : (contentChanged ? 'CHANGED' : (isBaseline ? 'BASELINE' : 'UNCHANGED'));\n\nreturn [{\n  json: {\n    checked_at: run.started_at || new Date().toISOString(),\n    schedule_id: ctx.schedule_id,\n    url: ctx.url,\n    label: ctx.label,\n    owner_email: ctx.owner_email,\n    capture_ok: captureOk,\n    audit_status: auditStatus,\n    content_changed: contentChanged,\n    previous_sha256: prevSha,\n    current_sha256: currentSha,\n    verify_id: verifyId,\n    verify_url: verifyUrl,\n    proof_zip_url: run.proof_zip_url || '',\n    credits_used: Number(run.credits_used ?? (captureOk ? 5 : 0)),\n    duration_ms: Number(run.duration_ms ?? 0),\n    error_message: errMsg,\n    slack_change_text: `:warning: *Compliance Page Changed — ${ctx.label}*\\n• URL: ${ctx.url}\\n• Previous SHA-256: \\`${prevSha.slice(0, 16)}…\\`\\n• New SHA-256: \\`${currentSha.slice(0, 16)}…\\`\\n• RFC 3161 Proof: ${verifyUrl}`,\n    slack_failure_text: `:x: *ProofVault Capture Failed — ${ctx.label}*\\n• URL: ${ctx.url}\\n• Schedule ID: ${ctx.schedule_id || 'not created'}\\n• Reason: ${errMsg || 'Unknown capture error (check Shotmint credits or target availability)'}\\n• Manage: https://shotmint.creasework.com/proofvault`\n  }\n}];"
+      },
+      "id": "code-evaluate-diff-v3",
+      "name": "Evaluate Capture & SHA-256 Diff",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-capture-ok",
+              "leftValue": "={{ $json.capture_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-capture-ok-v3",
+      "name": "Capture Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $json.slack_failure_text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-failure-v3",
+      "name": "Alert Capture Failure (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3720,
+        610
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Compliance_Watchlist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ $json.url }}",
+            "schedule_id": "={{ $json.schedule_id }}",
+            "last_sha256": "={{ $json.current_sha256 }}",
+            "last_verify_url": "={{ $json.verify_url }}",
+            "last_checked_at": "={{ $json.checked_at }}",
+            "last_status": "={{ $json.audit_status }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "schedule_id",
+              "displayName": "schedule_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_sha256",
+              "displayName": "last_sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_verify_url",
+              "displayName": "last_verify_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_checked_at",
+              "displayName": "last_checked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_status",
+              "displayName": "last_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-state-v3",
+      "name": "Update Watchlist State (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4060,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checked_at": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.checked_at }}",
+            "label": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.label }}",
+            "url": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.url }}",
+            "audit_status": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.audit_status }}",
+            "previous_sha256": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.previous_sha256 }}",
+            "current_sha256": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.current_sha256 }}",
+            "verify_url": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.verify_url }}",
+            "credits_used": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.credits_used }}",
+            "schedule_id": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.schedule_id }}",
+            "error_message": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.error_message }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "sheets-append-audit-v3",
+      "name": "Append Immutable Audit Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4300,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-changed",
+              "leftValue": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.content_changed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-content-changed-v3",
+      "name": "Content Changed Since Last Proof?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4540,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.slack_change_text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-change-alert-v3",
+      "name": "Alert Legal Team on Change (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        4780,
+        220
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "compliance-bot@example.com",
+        "toEmail": "={{ $('Evaluate Capture & SHA-256 Diff').first().json.owner_email }}",
+        "subject": "=[Compliance Change Detected] {{ $('Evaluate Capture & SHA-256 Diff').first().json.label }}",
+        "emailFormat": "text",
+        "text": "=A monitored compliance page changed since its last RFC 3161 ProofVault capture.\n\nLabel: {{ $('Evaluate Capture & SHA-256 Diff').first().json.label }}\nURL: {{ $('Evaluate Capture & SHA-256 Diff').first().json.url }}\nChecked at: {{ $('Evaluate Capture & SHA-256 Diff').first().json.checked_at }}\nPrevious SHA-256: {{ $('Evaluate Capture & SHA-256 Diff').first().json.previous_sha256 }}\nNew SHA-256: {{ $('Evaluate Capture & SHA-256 Diff').first().json.current_sha256 }}\nRFC 3161 Proof Link: {{ $('Evaluate Capture & SHA-256 Diff').first().json.verify_url }}\n\nAudit log updated in Google Sheets (Audit_Log tab).",
+        "options": {}
+      },
+      "id": "email-escalate-change-v3",
+      "name": "Escalate Change via Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        5020,
+        220
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ev = $('Evaluate Capture & SHA-256 Diff').first().json;\nreturn [{\n  json: {\n    checked_at: ev.checked_at,\n    label: ev.label,\n    url: ev.url,\n    audit_status: ev.audit_status,\n    verify_url: ev.verify_url,\n    current_sha256: ev.current_sha256,\n    credits_used: ev.credits_used,\n    error_message: ev.error_message\n  }\n}];"
+      },
+      "id": "code-keep-summary-v3",
+      "name": "Collect Per-URL Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "wait-rate-limit-v3",
+      "name": "Wait 1s (Rate-Limit Guard)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5300,
+        520
+      ],
+      "webhookId": "compliance-rate-limit-wait"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst changed = items.filter(x => x.audit_status === 'CHANGED');\nconst baseline = items.filter(x => x.audit_status === 'BASELINE');\nconst unchanged = items.filter(x => x.audit_status === 'UNCHANGED');\nconst failed = items.filter(x => x.audit_status === 'FAILED');\nconst totalCredits = items.reduce((s, x) => s + Number(x.credits_used || 0), 0);\n\nconst lines = [\n  `*Weekly ProofVault Compliance Digest* (${items.length} URLs checked · ${totalCredits} credits)`,\n  `• Changed: *${changed.length}* | Baseline: *${baseline.length}* | Unchanged: *${unchanged.length}* | Failed: *${failed.length}*`,\n  ''\n];\n\nfor (const row of [...changed, ...failed, ...baseline, ...unchanged]) {\n  const icon = row.audit_status === 'CHANGED' ? ':warning:' : (row.audit_status === 'FAILED' ? ':x:' : ':white_check_mark:');\n  const detail = row.audit_status === 'FAILED'\n    ? `Error: ${row.error_message || 'capture failed'}`\n    : `SHA-256: \\`${String(row.current_sha256 || '').slice(0, 12)}…\\` · <${row.verify_url}|Verify RFC 3161>`;\n  lines.push(`${icon} *[${row.audit_status}]* ${row.label} (${row.url}) — ${detail}`);\n}\n\nreturn [{\n  json: {\n    total_urls: items.length,\n    changed_count: changed.length,\n    baseline_count: baseline.length,\n    unchanged_count: unchanged.length,\n    failed_count: failed.length,\n    total_credits: totalCredits,\n    digest_text: lines.join('\\n')\n  }\n}];"
+      },
+      "id": "code-weekly-digest-v3",
+      "name": "Build Weekly Compliance Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        1010
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-archives",
+          "mode": "name"
+        },
+        "text": "={{ $json.digest_text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-digest-v3",
+      "name": "Post Weekly Compliance Digest (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2340,
+        1010
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "error-trigger-v3",
+      "name": "Catch Unhandled Workflow Errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        580,
+        1010
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *Compliance Vault Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'Web Compliance Vault' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "slack-crash-alert-v3",
+      "name": "Notify Ops on Workflow Error (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        1010
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Read Compliance Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On-Demand Audit Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Compliance Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Compliance Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Validate & Normalize URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Normalize URLs": {
+      "main": [
+        [
+          {
+            "node": "Has Active URLs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Active URLs?": {
+      "main": [
+        [
+          {
+            "node": "List Existing Shotmint Schedules",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop Empty Watchlist Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Existing Shotmint Schedules": {
+      "main": [
+        [
+          {
+            "node": "Match Existing Schedule IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Existing Schedule IDs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Monitored URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Monitored URLs": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Compliance Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Schedule Already Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Already Exists?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Capture Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create ProofVault Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create ProofVault Schedule": {
+      "main": [
+        [
+          {
+            "node": "Prepare Capture Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Capture Context": {
+      "main": [
+        [
+          {
+            "node": "Run ProofVault RFC 3161 Capture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ProofVault RFC 3161 Capture": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Capture & SHA-256 Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Capture & SHA-256 Diff": {
+      "main": [
+        [
+          {
+            "node": "Capture Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Update Watchlist State (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Capture Failure (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Capture Failure (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Collect Per-URL Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Watchlist State (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Append Immutable Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Immutable Audit Log": {
+      "main": [
+        [
+          {
+            "node": "Content Changed Since Last Proof?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Changed Since Last Proof?": {
+      "main": [
+        [
+          {
+            "node": "Alert Legal Team on Change (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Per-URL Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Legal Team on Change (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Escalate Change via Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate Change via Email": {
+      "main": [
+        [
+          {
+            "node": "Collect Per-URL Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Per-URL Result": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s (Rate-Limit Guard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1s (Rate-Limit Guard)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Monitored URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Compliance Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Weekly Compliance Digest (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catch Unhandled Workflow Errors": {
+      "main": [
+        [
+          {
+            "node": "Notify Ops on Workflow Error (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Shotmint"
+    },
+    {
+      "name": "Creasework"
+    },
+    {
+      "name": "Compliance"
+    },
+    {
+      "name": "RFC 3161"
+    },
+    {
+      "name": "Web Archiving"
+    },
+    {
+      "name": "Change Detection"
+    }
+  ]
+}
