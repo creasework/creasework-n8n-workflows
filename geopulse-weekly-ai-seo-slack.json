@@ -1,21 +1,116 @@
 {
-  "name": "GeoPulse — Weekly AI Search & llms.txt Readiness Alert (Slack)",
+  "name": "Weekly AI Search and llms.txt Audit",
   "nodes": [
     {
       "parameters": {
-        "content": "## GeoPulse by Creasework — Weekly AI Search & GEO Audit\n\nRuns every Monday at 08:00 UTC to verify ChatGPT (`OAI-SearchBot`), Claude (`ClaudeBot`), and Perplexity (`PerplexityBot`) can crawl and cite your site — alerts Slack if any AI bot gets blocked, `/llms.txt` disappears, or score drops below `80`.\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**15 audits/month + 1 monitored domain**, no card):\n   `curl -X POST https://geopulse.creasework.com/v1/keys/free`\n2. Set n8n environment variables:\n   - `GEOPULSE_API_KEY` (`gp_...`)\n   - `SITE_URL` (`https://your-site.com`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n3. Activate the workflow.\n\n### Recurring Plans (`FOUNDING20` -20% × 3 mo · 2 Months Free Annual)\n- **Solo €7.20/mo** (reg. €9/mo)\n- **Starter €23.20/mo** (reg. €29/mo, 5 domains, hourly, 500 audits/mo)\n- **Pro €63.20/mo** (reg. €79/mo, 25 domains, 15-min, 2,500 audits/mo + Competitor Compare)\n- **Agency €159.20/mo** (reg. €199/mo, 100 domains, 5-min, 10,000 audits/mo + white-label PDF)\n- Plans & pricing: https://geopulse.creasework.com/pricing?ref=n8n\n- Docs: https://geopulse.creasework.com/docs · Support: hello@creasework.com",
-        "height": 410,
-        "width": 560,
-        "color": 4
+        "content": "## Weekly AI Search and llms.txt Audit\n\n### How it works\n\n1. Triggers every Monday at 08:00 UTC or on demand via a POST webhook before releases or SEO reviews.\n2. Validates the target HTTP(S) URL and optional score threshold, falling back to `defaultUrl` on scheduled runs and stopping malformed requests.\n3. Calls GeoPulse `/v1/audit` to evaluate all eight AI crawlers, `/llms.txt`, JS-free extractability, JSON-LD, pricing facts, sitemap freshness, and WAF risk.\n4. Logs every audit scorecard to Google Sheets (`AI_Search_Audits`), detects blocked bots, missing `/llms.txt`, blank shells, high WAF risk, or low scores.\n5. Sends actionable alerts to `#seo-alerts`, posts healthy runs to `#seo-log`, reports API failures, and catches crashes via an Error Trigger.\n\n### Setup steps\n\n- [ ] Create a Google Sheet with an `AI_Search_Audits` tab and set its Document ID on `Append Audit Row in Sheets`.\n- [ ] Connect Google Sheets OAuth2 and Slack credentials to their corresponding nodes.\n- [ ] Create an HTTP Header Auth credential (`X-API-Key`) using a key from [GeoPulse API Docs](https://geopulse.creasework.com/docs) and assign it to `Run GeoPulse Site Audit`.\n- [ ] Replace `defaultUrl` inside `Normalize Site Target`, run a test execution with `{\"url\": \"https://your-site.com\"}`, and activate the workflow.\n\n### Customization\n\nAdjust `defaultThreshold` (`80`) inside `Normalize Site Target`, change the Monday schedule hour, or update `#seo-alerts` and `#seo-log` channels. GeoPulse performs deterministic HTTP checks with zero external LLM calls.",
+        "width": 480,
+        "height": 832
       },
-      "id": "gp-note-0001",
-      "name": "Sticky Note — Setup & Pricing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        40
-      ]
+        -128,
+        96
+      ],
+      "id": "gp-sticky-overview-v2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger weekly or manual audits\n\nStarts the AI readiness audit every Monday at 08:00 UTC or on demand via a POST webhook.",
+        "width": 320,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        96
+      ],
+      "id": "gp-sticky-g1-v2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Validate target site URL\n\nNormalizes the webhook or fallback URL, applies the score threshold, and stops invalid requests.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        96
+      ],
+      "id": "gp-sticky-g2-v2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Run AI search readiness audit\n\nCalls GeoPulse with header auth, formats the bot matrix and scorecard, and alerts on API errors.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        96
+      ],
+      "id": "gp-sticky-g3-v2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Log scorecard and check triggers\n\nAppends every audit row to Google Sheets and evaluates blocked bots, llms.txt, JS, WAF, and score rules.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        96
+      ],
+      "id": "gp-sticky-g4-v2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Send Slack readiness alerts\n\nRoutes regressions and blocked bots to `#seo-alerts` and logs passing checks to `#seo-log`.",
+        "width": 224,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        96
+      ],
+      "id": "gp-sticky-g5-v2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Handle unexpected workflow errors\n\nCatches unhandled workflow crashes and alerts operations in Slack with node details.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "gp-sticky-g6-v2",
+      "name": "Sticky Note6"
     },
     {
       "parameters": {
@@ -23,7 +118,6 @@
           "interval": [
             {
               "field": "weeks",
-              "weeksInterval": 1,
               "triggerAtDay": [
                 1
               ],
@@ -33,59 +127,43 @@
           ]
         }
       },
-      "id": "gp-cron-0002",
-      "name": "Schedule Trigger — Weekly Check",
+      "id": "gp-schedule-v2",
+      "name": "Every Monday at 8am UTC",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        220,
-        540
+        480,
+        288
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://geopulse.creasework.com/v1/audit",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.GEOPULSE_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $env.SITE_URL, save_report: true }) }}",
-        "options": {
-          "timeout": 25000
-        }
+        "httpMethod": "POST",
+        "path": "geopulse-ai-audit",
+        "responseMode": "onReceived",
+        "options": {}
       },
-      "id": "gp-http-audit-0003",
-      "name": "GeoPulse — Audit AI Search Readiness",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "gp-webhook-v2",
+      "name": "When Audit Webhook Called",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "geopulse-ai-search-audit",
       "position": [
         480,
-        540
+        464
       ]
     },
     {
       "parameters": {
-        "jsCode": "const r = $input.first().json || {};\nconst bots = Array.isArray(r.bots) ? r.bots : [];\nconst blockedBots = bots.filter((b) => b && b.allowed === false).map((b) => b.bot);\nconst allowedCount = bots.filter((b) => b && b.allowed !== false).length;\nconst llmsExists = Boolean(r.llms_txt_exists || r.checks?.llms_txt?.status === \"pass\");\nconst score = Number(r.score ?? 0);\nconst issues = Array.isArray(r.issues) ? r.issues : [];\nconst topFixes = issues.slice(0, 4).map((i) => \"• [\" + String(i.severity || i.status || \"warn\").toUpperCase() + \"] \" + (i.title || i.pillar || \"Check\") + (i.fix ? \" — \" + i.fix : \"\"));\nreturn [{\n  json: {\n    url: r.url || r.input_url || \"\",\n    score,\n    grade: r.grade || \"F\",\n    llms_txt_exists: llmsExists,\n    blocked_bots: blockedBots,\n    blocked_bots_text: blockedBots.length ? blockedBots.join(\", \") : \"None (all checked bots allowed)\",\n    blocked_count: blockedBots.length,\n    allowed_count: allowedCount,\n    total_bots: bots.length,\n    is_js_blank: Boolean(r.is_js_blank),\n    waf_risk: r.waf_risk || r.checks?.waf?.risk || \"unknown\",\n    has_generated_llms_txt: Boolean(r.generated_llms_txt),\n    top_fixes_text: topFixes.length ? topFixes.join(\"\\n\") : \"No critical fixes reported.\",\n    report_url: r.report_url || \"https://geopulse.creasework.com/dashboard\",\n    credits_remaining: r.credits_remaining ?? \"—\",\n    alert_needed: blockedBots.length > 0 || !llmsExists || score < 80,\n  },\n}];"
+        "jsCode": "const defaultUrl = 'https://example.com';\nconst defaultThreshold = 80;\nconst root = $input.first()?.json || {};\nconst body = root.body && typeof root.body === 'object' ? root.body : root;\n\nlet rawUrl = String(body.url || root.url || defaultUrl).trim();\nif (rawUrl && !/^[a-z][a-z0-9+.-]*:\\/\\//i.test(rawUrl) && !/^(javascript|data|vbscript|file):/i.test(rawUrl)) {\n  rawUrl = 'https://' + rawUrl;\n}\n\nconst rawThreshold = Number(body.score_threshold ?? root.score_threshold ?? defaultThreshold);\nconst threshold = Number.isFinite(rawThreshold) ? Math.min(100, Math.max(0, rawThreshold)) : defaultThreshold;\n\ntry {\n  const parsed = new URL(rawUrl);\n  if (!['http:', 'https:'].includes(parsed.protocol)) {\n    throw new Error('Unsupported protocol');\n  }\n  if (parsed.username || parsed.password) {\n    throw new Error('Credentials in URL are not allowed');\n  }\n  return [{\n    json: {\n      valid: true,\n      url: parsed.toString(),\n      score_threshold: threshold,\n      error_reason: ''\n    }\n  }];\n} catch {\n  return [{\n    json: {\n      valid: false,\n      url: rawUrl.slice(0, 160),\n      score_threshold: threshold,\n      error_reason: 'Invalid HTTP or HTTPS target URL'\n    }\n  }];\n}"
       },
-      "id": "gp-code-fmt-0004",
-      "name": "Format AI Search Score & Bot Matrix",
+      "id": "gp-normalize-v2",
+      "name": "Normalize Site Target",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        740,
-        540
+        848,
+        288
       ]
     },
     {
@@ -94,162 +172,634 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "gp-c-01",
-              "leftValue": "={{ Number($json.blocked_count ?? 0) }}",
-              "rightValue": 0,
-              "operator": {
-                "type": "number",
-                "operation": "gt"
-              }
-            },
-            {
-              "id": "gp-c-02",
-              "leftValue": "={{ $json.llms_txt_exists }}",
-              "rightValue": "",
+              "id": "gp-cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "false",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "gp-c-03",
-              "leftValue": "={{ Number($json.score ?? 100) }}",
-              "rightValue": 80,
-              "operator": {
-                "type": "number",
-                "operation": "lt"
+                "operation": "equals"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "gp-if-0005",
-      "name": "IF — Bot Blocked, No llms.txt, or Score < 80",
+      "id": "gp-if-valid-v2",
+      "name": "If Target URL Valid",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2,
       "position": [
-        1000,
-        540
+        1056,
+        288
       ]
     },
     {
-      "parameters": {
-        "jsCode": "const d = $input.first().json || {};\nconst statusEmoji = d.blocked_count > 0 || d.score < 60 ? \"🚨\" : \"⚠️\";\nconst blocks = [\n  {\n    type: \"header\",\n    text: { type: \"plain_text\", text: (statusEmoji + \" GeoPulse AI Search Alert — Grade \" + d.grade + \" (\" + d.score + \"/100)\").slice(0, 150), emoji: true },\n  },\n  {\n    type: \"section\",\n    fields: [\n      { type: \"mrkdwn\", text: \"*Site:*\\n\" + (d.url || \"—\") },\n      { type: \"mrkdwn\", text: \"*AI Bots Allowed:*\\n\" + d.allowed_count + \" / \" + d.total_bots },\n      { type: \"mrkdwn\", text: \"*Blocked Bots:*\\n\" + d.blocked_bots_text },\n      { type: \"mrkdwn\", text: \"*/llms.txt:*\\n\" + (d.llms_txt_exists ? \"✅ Present\" : \"❌ Missing (auto-draft available)\") },\n      { type: \"mrkdwn\", text: \"*JS-Free Shell:*\\n\" + (d.is_js_blank ? \"❌ Blank SPA shell\" : \"✅ Readable HTML\") },\n      { type: \"mrkdwn\", text: \"*WAF / Bot Risk:*\\n\" + d.waf_risk },\n    ],\n  },\n  { type: \"section\", text: { type: \"mrkdwn\", text: \"*Top Fixes:*\\n\" + d.top_fixes_text } },\n  {\n    type: \"context\",\n    elements: [{ type: \"mrkdwn\", text: \"<\" + d.report_url + \"|Open Full Report> · GeoPulse by Creasework · Credits left: \" + d.credits_remaining + \" · <https://geopulse.creasework.com/pricing?ref=n8n|Pricing & Plans>\" }],\n  },\n];\nreturn [{\n  json: {\n    text: \"GeoPulse Alert: \" + d.url + \" scored \" + d.score + \"/100 (Grade \" + d.grade + \"), blocked bots: \" + d.blocked_count + \", /llms.txt: \" + (d.llms_txt_exists ? \"ok\" : \"missing\"),\n    blocks,\n  },\n}];"
-      },
-      "id": "gp-code-slack-0006",
-      "name": "Build Slack Block Kit Payload",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "parameters": {},
+      "id": "gp-noop-invalid-v2",
+      "name": "Stop Invalid Audit Request",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
-        1280,
-        420
+        1056,
+        464
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "url": "https://geopulse.creasework.com/v1/audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url, save_report: true }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "gp-http-audit-v2",
+      "name": "Run GeoPulse Site Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_GEOPULSE_CREDENTIAL_ID",
+          "name": "GeoPulse API Key"
+        }
+      },
+      "position": [
+        1328,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const target = $('Normalize Site Target').first().json || {};\nconst res = $input.first()?.json || {};\nconst errMsg = typeof res.error === 'string' ? res.error : (res.error?.message || '');\nconst auditOk = Boolean(!errMsg && typeof res.score === 'number' && Number.isFinite(res.score));\n\nconst bots = Array.isArray(res.bots) ? res.bots : [];\nconst blockedBots = bots.filter((b) => b && b.allowed === false).map((b) => String(b.bot || '')).filter(Boolean);\nconst allowedCount = bots.filter((b) => b && b.allowed !== false).length;\nconst checks = res.checks && typeof res.checks === 'object' ? res.checks : {};\nconst blockedSearch = Array.isArray(checks.ai_bots?.blocked_search)\n  ? checks.ai_bots.blocked_search.map((b) => String(b || '')).filter(Boolean)\n  : [];\n\nconst llmsExists = Boolean(res.llms_txt_exists || checks.llms_txt?.status === 'pass');\nconst llmsFullExists = Boolean(checks.llms_txt?.full_exists);\nconst hasGeneratedLlmsTxt = Boolean(res.generated_llms_txt);\nconst readableWords = Number(res.readable_words ?? checks.js_extractability?.readable_words ?? 0);\nconst isJsBlank = Boolean(res.is_js_blank);\nconst schemaTypes = Array.isArray(res.schema_types)\n  ? res.schema_types.map((s) => String(s || '')).filter(Boolean)\n  : (Array.isArray(checks.jsonld?.schema_types) ? checks.jsonld.schema_types.map((s) => String(s || '')).filter(Boolean) : []);\nconst hasPricingFacts = Boolean(res.has_pricing_facts);\nconst sitemapUrls = Number(checks.sitemap?.url_count ?? res.pillars?.sitemap?.meta?.url_count ?? 0);\nconst sitemapHasLastmod = Boolean(checks.sitemap?.has_lastmod ?? res.pillars?.sitemap?.meta?.has_lastmod);\nconst wafRisk = String(res.waf_risk || checks.waf?.risk || 'unknown');\n\nconst score = auditOk ? Number(res.score) : 0;\nconst grade = String(res.grade || 'F');\nconst threshold = Number(target.score_threshold ?? 80);\nconst criticalCount = Number(res.critical_count ?? 0);\nconst warningCount = Number(res.warning_count ?? 0);\nconst passCount = Number(res.pass_count ?? 0);\n\nconst issues = Array.isArray(res.issues) ? res.issues : [];\nconst topFixes = issues.slice(0, 4).map((i) => {\n  const sev = String(i?.severity || i?.status || 'warn').toUpperCase();\n  const title = String(i?.title || i?.pillar || 'Check');\n  const fix = i?.fix ? ' - ' + String(i.fix) : '';\n  return '• [' + sev + '] ' + title + fix;\n});\nconst topFixesText = topFixes.length ? topFixes.join('\\n') : 'No critical fixes reported.';\n\nconst reasons = [];\nif (blockedBots.length > 0) reasons.push('blocked bots: ' + blockedBots.join(', '));\nif (!llmsExists) reasons.push('missing /llms.txt');\nif (isJsBlank) reasons.push('blank JS shell');\nif (wafRisk === 'high') reasons.push('high WAF bot-challenge risk');\nif (auditOk && score < threshold) reasons.push('score ' + score + ' below ' + threshold);\nconst needsAlert = Boolean(auditOk && reasons.length > 0);\n\nconst siteUrl = String(res.url || res.input_url || target.url || '');\nconst reportUrl = String(res.report_url || 'https://geopulse.creasework.com/dashboard');\nconst creditsRemaining = res.credits_remaining ?? '';\nconst blockedBotsText = blockedBots.length ? blockedBots.join(', ') : 'None';\nconst blockedSearchText = blockedSearch.length ? blockedSearch.join(', ') : 'None';\nconst schemaTypesText = schemaTypes.length ? schemaTypes.join(', ') : 'None';\n\nreturn [{\n  json: {\n    checked_at: String(res.checked_at || new Date().toISOString()),\n    audit_ok: auditOk,\n    error_message: errMsg || (auditOk ? '' : 'Empty GeoPulse audit response'),\n    url: siteUrl,\n    score,\n    grade,\n    score_threshold: threshold,\n    allowed_bots: allowedCount,\n    total_bots: bots.length,\n    blocked_count: blockedBots.length,\n    blocked_bots: blockedBotsText,\n    blocked_search: blockedSearchText,\n    llms_txt_exists: llmsExists,\n    llms_full_exists: llmsFullExists,\n    has_generated_llms_txt: hasGeneratedLlmsTxt,\n    readable_words: readableWords,\n    is_js_blank: isJsBlank,\n    schema_types: schemaTypesText,\n    has_pricing_facts: hasPricingFacts,\n    sitemap_urls: sitemapUrls,\n    sitemap_has_lastmod: sitemapHasLastmod,\n    waf_risk: wafRisk,\n    critical_count: criticalCount,\n    warning_count: warningCount,\n    pass_count: passCount,\n    needs_alert: needsAlert,\n    alert_reasons: reasons.join('; '),\n    top_fixes_text: topFixesText,\n    report_url: reportUrl,\n    credits_remaining: String(creditsRemaining),\n    slack_failure_text: ':x: *GeoPulse AI Search Audit Failed*\\n• Site: ' + siteUrl + '\\n• Reason: ' + (errMsg || 'Empty GeoPulse audit response') + '\\n• Docs: https://geopulse.creasework.com/docs',\n    slack_alert_text: (blockedBots.length > 0 || wafRisk === 'high' || score < 60 ? ':rotating_light:' : ':warning:') + ' *GeoPulse AI Search Alert — Grade ' + grade + ' (' + score + '/100)*\\n• Site: ' + siteUrl + '\\n• Triggers: ' + (reasons.join(', ') || 'threshold check') + '\\n• AI Bots Allowed: ' + allowedCount + ' / ' + bots.length + ' (Blocked: ' + blockedBotsText + ')\\n• /llms.txt: ' + (llmsExists ? 'present' : 'missing' + (hasGeneratedLlmsTxt ? ' (draft included)' : '')) + ' | JS-free words: ' + readableWords + ' | WAF risk: ' + wafRisk + '\\n• Top Fixes:\\n' + topFixesText + '\\n• Report: ' + reportUrl,\n    slack_ok_text: ':white_check_mark: *GeoPulse AI Search Healthy — Grade ' + grade + ' (' + score + '/100)*\\n• Site: ' + siteUrl + '\\n• AI Bots Allowed: ' + allowedCount + ' / ' + bots.length + ' | /llms.txt: present | WAF risk: ' + wafRisk + '\\n• Schema Types: ' + schemaTypesText + ' | Sitemap URLs: ' + sitemapUrls + '\\n• Report: ' + reportUrl\n  }\n}];"
+      },
+      "id": "gp-format-v2",
+      "name": "Format AI Readiness Scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
             {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "gp-cond-ok",
+              "leftValue": "={{ $json.audit_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "gp-if-ok-v2",
+      "name": "If Audit Request Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#seo-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $json.slack_failure_text }}",
+        "otherOptions": {}
+      },
+      "id": "gp-slack-fail-v2",
+      "name": "Send Audit Failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        1744,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI_Search_Audits",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checked_at": "={{ $json.checked_at }}",
+            "url": "={{ $json.url }}",
+            "score": "={{ $json.score }}",
+            "grade": "={{ $json.grade }}",
+            "allowed_bots": "={{ $json.allowed_bots }}",
+            "total_bots": "={{ $json.total_bots }}",
+            "blocked_bots": "={{ $json.blocked_bots }}",
+            "blocked_search": "={{ $json.blocked_search }}",
+            "llms_txt_exists": "={{ $json.llms_txt_exists }}",
+            "llms_full_exists": "={{ $json.llms_full_exists }}",
+            "readable_words": "={{ $json.readable_words }}",
+            "is_js_blank": "={{ $json.is_js_blank }}",
+            "schema_types": "={{ $json.schema_types }}",
+            "has_pricing_facts": "={{ $json.has_pricing_facts }}",
+            "sitemap_urls": "={{ $json.sitemap_urls }}",
+            "sitemap_has_lastmod": "={{ $json.sitemap_has_lastmod }}",
+            "waf_risk": "={{ $json.waf_risk }}",
+            "critical_count": "={{ $json.critical_count }}",
+            "warning_count": "={{ $json.warning_count }}",
+            "report_url": "={{ $json.report_url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "checked_at",
+              "displayName": "checked_at",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "grade",
+              "displayName": "grade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "allowed_bots",
+              "displayName": "allowed_bots",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "total_bots",
+              "displayName": "total_bots",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "blocked_bots",
+              "displayName": "blocked_bots",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "blocked_search",
+              "displayName": "blocked_search",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "llms_txt_exists",
+              "displayName": "llms_txt_exists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "llms_full_exists",
+              "displayName": "llms_full_exists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "readable_words",
+              "displayName": "readable_words",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "is_js_blank",
+              "displayName": "is_js_blank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "schema_types",
+              "displayName": "schema_types",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "has_pricing_facts",
+              "displayName": "has_pricing_facts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sitemap_urls",
+              "displayName": "sitemap_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sitemap_has_lastmod",
+              "displayName": "sitemap_has_lastmod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "waf_risk",
+              "displayName": "waf_risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "critical_count",
+              "displayName": "critical_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "warning_count",
+              "displayName": "warning_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "report_url",
+              "displayName": "report_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {
-          "timeout": 15000
+        "options": {}
+      },
+      "id": "gp-sheets-v2",
+      "name": "Append Audit Row in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
         }
       },
-      "id": "gp-http-slack-0007",
-      "name": "Slack — AI Search Alert (Block Kit)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
       "position": [
-        1540,
-        420
+        2016,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "gp-cond-alert",
+              "leftValue": "={{ $('Format AI Readiness Scorecard').first().json.needs_alert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "gp-if-alert-v2",
+      "name": "If AI Search Needs Alert",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#seo-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $('Format AI Readiness Scorecard').first().json.slack_alert_text }}",
+        "otherOptions": {}
+      },
+      "id": "gp-slack-alert-v2",
+      "name": "Send Readiness Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        2496,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#seo-log",
+          "mode": "name"
+        },
+        "text": "={{ $('Format AI Readiness Scorecard').first().json.slack_ok_text }}",
+        "otherOptions": {}
+      },
+      "id": "gp-slack-ok-v2",
+      "name": "Log Healthy Audit in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        2496,
+        464
       ]
     },
     {
       "parameters": {},
-      "id": "gp-noop-0008",
-      "name": "AI Search Healthy — Done",
-      "type": "n8n-nodes-base.noOp",
+      "id": "gp-err-trigger-v2",
+      "name": "When Workflow Error Occurs",
+      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        1280,
-        660
+        496,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#seo-alerts",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *GeoPulse Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'Weekly AI Search Audit' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "gp-slack-err-v2",
+      "name": "Send Workflow Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        704,
+        912
       ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Schedule Trigger — Weekly Check": {
+    "Every Monday at 8am UTC": {
       "main": [
         [
           {
-            "node": "GeoPulse — Audit AI Search Readiness",
+            "node": "Normalize Site Target",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "GeoPulse — Audit AI Search Readiness": {
+    "When Audit Webhook Called": {
       "main": [
         [
           {
-            "node": "Format AI Search Score & Bot Matrix",
+            "node": "Normalize Site Target",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format AI Search Score & Bot Matrix": {
+    "Normalize Site Target": {
       "main": [
         [
           {
-            "node": "IF — Bot Blocked, No llms.txt, or Score < 80",
+            "node": "If Target URL Valid",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "IF — Bot Blocked, No llms.txt, or Score < 80": {
+    "If Target URL Valid": {
       "main": [
         [
           {
-            "node": "Build Slack Block Kit Payload",
+            "node": "Run GeoPulse Site Audit",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "AI Search Healthy — Done",
+            "node": "Stop Invalid Audit Request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Slack Block Kit Payload": {
+    "Run GeoPulse Site Audit": {
       "main": [
         [
           {
-            "node": "Slack — AI Search Alert (Block Kit)",
+            "node": "Format AI Readiness Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Readiness Scorecard": {
+      "main": [
+        [
+          {
+            "node": "If Audit Request Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Audit Request Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Append Audit Row in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Audit Failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Audit Row in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If AI Search Needs Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If AI Search Needs Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Readiness Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Healthy Audit in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Workflow Error Occurs": {
+      "main": [
+        [
+          {
+            "node": "Send Workflow Error to Slack",
             "type": "main",
             "index": 0
           }
@@ -257,14 +807,31 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 1,
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "tags": [
+    {
+      "name": "GeoPulse"
+    },
+    {
+      "name": "Creasework"
+    },
+    {
+      "name": "AI Search"
+    },
+    {
+      "name": "SEO"
+    },
+    {
+      "name": "Slack"
+    },
+    {
+      "name": "Google Sheets"
+    }
+  ]
 }

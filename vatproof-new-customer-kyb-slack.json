@@ -1,21 +1,116 @@
 {
-  "name": "VatProof — New Customer KYB Compliance Check & Slack Routing (RFC 3161)",
+  "name": "New Customer EU KYB Compliance Check",
   "nodes": [
     {
       "parameters": {
-        "content": "## VatProof by Creasework — EU KYB Compliance Webhook\n\nTriggered on every new B2B customer or supplier signup. Runs **EU VIES VAT validation**, **French INSEE SIRET/SIREN lookup**, **ISO 13616 IBAN Mod-97/BIC check**, and optional **RFC 3161 timestamp proof certificate** (`freetsa.org`, Pro/Agency) — routes anomalies to `#compliance-alerts` and verified entities to `#compliance-log`.\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n*Note: RFC 3161 timestamps prove data existed at a point in time; they are not a notary seal or eIDAS-qualified legal archive.*\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**25 checks/month**, no card):\n   `curl -X POST https://vatproof.creasework.com/v1/keys/free`\n2. Set `VATPROOF_API_KEY` (`vp_...`) in n8n and select Slack channels (`#compliance-alerts`, `#compliance-log`).\n3. Send a POST request to the Webhook URL with JSON:\n   `{\"vat\":\"FR23334175221\",\"siret\":\"42476141900045\",\"iban\":\"FR7630006000011234567890189\",\"bic\":\"AGRIFRPP\"}`\n\n### Recurring Plans (`FOUNDING20` -20% × 3 mo · 2 Months Free Annual)\n- **Solo €7.20/mo** (reg. €9/mo)\n- **Starter €31.20/mo** (reg. €39/mo, 1,000 checks/mo)\n- **Pro €79.20/mo** (reg. €99/mo, 5,000 checks/mo + Batch CSV + RFC 3161 proofs)\n- **Agency €199.20/mo** (reg. €249/mo, 25,000 checks/mo + 36-mo white-label proof archive)\n- Plans & pricing: https://vatproof.creasework.com/pricing?ref=n8n\n- Docs: https://vatproof.creasework.com/docs · Support: hello@creasework.com",
-        "height": 430,
-        "width": 560,
-        "color": 5
+        "content": "## New Customer EU KYB Compliance Check\n\n### How it works\n\n1. Receives a B2B customer or supplier onboarding POST webhook containing `vat`, `siret`, `siren`, `company_name`, `iban`, or `bic`.\n2. Validates that at least one identifier is present, stops empty requests cleanly, and calls VatProof `/v1/kyb` with header authentication.\n3. Runs EU VIES VAT verification, French INSEE SIREN/SIRET lookup, ISO 13616 IBAN Mod-97 and BIC checks, and optional RFC 3161 proof stamping.\n4. Distinguishes `valid: true`, `valid: false`, and `valid: null` (when a national VIES register is temporarily unavailable), then logs every check to Google Sheets (`KYB_Checks`).\n5. Escalates failed, ceased, or unavailable checks to `#compliance-alerts`, posts clean passes to `#compliance-log`, and catches crashes via an Error Trigger.\n\n### Setup steps\n\n- [ ] Create a Google Sheet with a `KYB_Checks` tab and set its Document ID on `Append KYB Row in Sheets`.\n- [ ] Connect Google Sheets OAuth2 and Slack credentials to their corresponding nodes.\n- [ ] Create an HTTP Header Auth credential (`X-API-Key`) using a key from [VatProof API Docs](https://vatproof.creasework.com/docs) and assign it to `Run VatProof KYB Check`.\n- [ ] Test with `{\"vat\":\"FR23334175221\",\"siret\":\"33417522101010\",\"iban\":\"FR7630006000011234567890189\",\"bic\":\"AGRIFRPP\"}`, verify the sheet row, and activate.\n\n### Customization\n\nSet `rfc3161` to `false` inside `Validate KYB Identifiers` to skip timestamp proofs, or change `#compliance-alerts` and `#compliance-log`. RFC 3161 timestamps use `freetsa.org` as technical proof only, not an eIDAS-qualified legal timestamp.",
+        "width": 480,
+        "height": 832
       },
-      "id": "vp-note-0001",
-      "name": "Sticky Note — Setup & Pricing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        40
-      ]
+        -128,
+        96
+      ],
+      "id": "vp-sticky-overview-v2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Receive and validate KYB request\n\nAccepts customer onboarding payloads and confirms at least one identifier is present.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        96
+      ],
+      "id": "vp-sticky-g1-v2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Filter empty KYB payloads\n\nStops webhook calls missing VAT, SIRET, SIREN, company name, or IBAN fields.",
+        "width": 224,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        912,
+        96
+      ],
+      "id": "vp-sticky-g2-v2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Run KYB check via VatProof\n\nCalls VatProof, handles `valid: null` when VIES is unavailable, and alerts on API errors.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        96
+      ],
+      "id": "vp-sticky-g3-v2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Log KYB record and route\n\nAppends every KYB audit row to Google Sheets and flags invalid, ceased, or unavailable checks.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1872,
+        96
+      ],
+      "id": "vp-sticky-g4-v2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Route compliance Slack alerts\n\nPosts exceptions to `#compliance-alerts` and verified onboarding checks to `#compliance-log`.",
+        "width": 224,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        96
+      ],
+      "id": "vp-sticky-g5-v2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Handle unexpected workflow errors\n\nCatches unhandled workflow crashes and alerts compliance operations in Slack with node details.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "vp-sticky-g6-v2",
+      "name": "Sticky Note6"
     },
     {
       "parameters": {
@@ -24,60 +119,27 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "vp-webhook-0002",
-      "name": "Webhook — New Customer KYB",
+      "id": "vp-webhook-v2",
+      "name": "When KYB Webhook Called",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [
-        220,
-        560
-      ],
-      "webhookId": "vatproof-new-customer-kyb"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://vatproof.creasework.com/v1/kyb",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.VATPROOF_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ vat: $json.body?.vat || $json.vat || undefined, siret: $json.body?.siret || $json.siret || undefined, siren: $json.body?.siren || $json.siren || undefined, company_name: $json.body?.company_name || $json.company_name || undefined, iban: $json.body?.iban || $json.iban || undefined, bic: $json.body?.bic || $json.bic || undefined, requester_country: $json.body?.requester_country || $json.requester_country || undefined, requester_vat: $json.body?.requester_vat || $json.requester_vat || undefined, rfc3161: true }) }}",
-        "options": {
-          "timeout": 25000
-        }
-      },
-      "id": "vp-http-kyb-0003",
-      "name": "VatProof — Run KYB Compliance Check",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "webhookId": "vatproof-new-customer-kyb",
       "position": [
         480,
-        560
+        288
       ]
     },
     {
       "parameters": {
-        "jsCode": "const r = $input.first().json || {};\nconst checks = r.checks || {};\nconst vat = checks.vat || null;\nconst fr = checks.french_company || null;\nconst frCo = fr && fr.company ? fr.company : null;\nconst iban = checks.iban || null;\nconst proof = r.proof || null;\nconst reasons = [];\nconst vatInvalid = Boolean(vat && vat.valid === false);\nconst ibanInvalid = Boolean(iban && iban.valid === false);\nconst frCeased = Boolean(fr && (frCo?.status === \"ceased\" || fr.valid_format === false || fr.found === false));\nif (vatInvalid) reasons.push(\"Invalid EU VAT (\" + (vat.vies_status || \"rejected\") + \")\");\nif (frCeased) reasons.push(frCo?.status === \"ceased\" ? \"French company is CEASED\" : \"French SIRET/SIREN not found or invalid\");\nif (ibanInvalid) reasons.push(\"Invalid IBAN/BIC checksum\");\nif (r.compliant === false && reasons.length === 0) reasons.push(\"KYB compliance check did not fully pass\");\nconst hasIssue = vatInvalid || ibanInvalid || frCeased || r.compliant === false;\nreturn [{\n  json: {\n    compliant: Boolean(r.compliant),\n    has_issue: hasIssue,\n    score: Number(r.score ?? 0),\n    reasons_text: reasons.length ? reasons.join(\" · \") : \"All requested identifiers passed\",\n    vat_summary: vat ? ((vat.valid === true ? \"✅ Valid\" : (vat.valid === false ? \"❌ Invalid\" : \"⚠️ Unavailable\")) + (vat.name ? \" — \" + vat.name : \"\") + (vat.vies_status ? \" (\" + vat.vies_status + \")\" : \"\")) : \"—\",\n    fr_summary: fr ? (frCo ? (frCo.status === \"active\" ? \"✅ Active\" : \"❌ \" + frCo.status) + \" — \" + (frCo.name || \"Unknown\") + (frCo.siret_siege ? \" (\" + frCo.siret_siege + \")\" : \"\") : \"❌ Not found\") : \"—\",\n    iban_summary: iban ? ((iban.valid ? \"✅ Valid\" : \"❌ Invalid\") + (iban.sepa ? \" · SEPA\" : \"\")) : \"—\",\n    has_rfc3161_proof: Boolean(proof && proof.rfc3161_tsr_b64),\n    sha256: proof && proof.sha256 ? proof.sha256 : \"\",\n    certificate_url: r.certificate_url || \"\",\n    credits_remaining: r.credits_remaining ?? \"—\",\n    checked_at: r.checked_at || \"\",\n  },\n}];"
+        "jsCode": "const root = $input.first()?.json || {};\nconst body = root.body && typeof root.body === 'object' ? root.body : root;\n\nconst pick = (k) => {\n  const v = body[k] !== undefined && body[k] !== null ? body[k] : root[k];\n  return String(v ?? '').trim();\n};\n\nconst payload = {};\nconst fields = ['vat', 'country_code', 'vat_number', 'siret', 'siren', 'company_name', 'iban', 'bic', 'requester_country', 'requester_vat'];\nfor (const key of fields) {\n  const val = pick(key);\n  if (val) payload[key] = val.slice(0, 140);\n}\n\nconst rfcRaw = body.rfc3161 !== undefined ? body.rfc3161 : root.rfc3161;\npayload.rfc3161 = rfcRaw === undefined ? true : Boolean(rfcRaw);\n\nconst hasVat = Boolean(payload.vat || (payload.country_code && payload.vat_number));\nconst hasFr = Boolean(payload.siret || payload.siren || payload.company_name);\nconst hasIban = Boolean(payload.iban);\nconst valid = hasVat || hasFr || hasIban;\n\nreturn [{\n  json: {\n    valid,\n    request_payload: payload,\n    error_reason: valid ? '' : 'Missing identifier (provide vat, siret, siren, company_name, or iban)'\n  }\n}];"
       },
-      "id": "vp-code-fmt-0004",
-      "name": "Normalize KYB Compliance & Proof",
+      "id": "vp-validate-v2",
+      "name": "Validate KYB Identifiers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        740,
-        560
+        688,
+        288
       ]
     },
     {
@@ -86,41 +148,115 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "vp-c-01",
-              "leftValue": "={{ $json.has_issue }}",
-              "rightValue": "",
+              "id": "vp-cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "vp-c-02",
-              "leftValue": "={{ $json.compliant }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "false",
-                "singleValue": true
+                "operation": "equals"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "vp-if-0005",
-      "name": "IF — Invalid VAT/IBAN or Ceased Company",
+      "id": "vp-if-valid-v2",
+      "name": "If KYB Identifiers Provided",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2,
       "position": [
-        1000,
-        560
+        960,
+        288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "vp-noop-empty-v2",
+      "name": "Stop Empty KYB Request",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vatproof.creasework.com/v1/kyb",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request_payload) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "vp-http-kyb-v2",
+      "name": "Run VatProof KYB Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_VATPROOF_CREDENTIAL_ID",
+          "name": "VatProof API Key"
+        }
+      },
+      "position": [
+        1232,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first()?.json || {};\nconst errMsg = typeof res.error === 'string' ? res.error : (res.error?.message || '');\nconst checks = res.checks && typeof res.checks === 'object' ? res.checks : null;\nconst apiOk = Boolean(!errMsg && checks && typeof res.score === 'number');\n\nconst vat = checks && checks.vat ? checks.vat : null;\nconst fr = checks && checks.french_company ? checks.french_company : null;\nconst frCo = fr && fr.company ? fr.company : null;\nconst iban = checks && checks.iban ? checks.iban : null;\nconst proof = res.proof && typeof res.proof === 'object' ? res.proof : null;\n\nconst reasons = [];\nlet vatState = 'not_checked';\nif (vat) {\n  if (vat.valid === true) {\n    vatState = 'valid';\n  } else if (vat.valid === false) {\n    vatState = 'invalid';\n    reasons.push('Invalid EU VAT (' + String(vat.vies_status || 'rejected') + ')');\n  } else {\n    vatState = 'unavailable';\n    reasons.push('EU VIES returned null (' + String(vat.vies_status || 'unavailable') + ', recheck later)');\n  }\n}\n\nlet frStatus = 'not_checked';\nif (fr) {\n  if (fr.valid_format === false) {\n    frStatus = 'invalid_format';\n    reasons.push('Invalid French SIRET or SIREN format');\n  } else if (frCo && frCo.status === 'active') {\n    frStatus = 'active';\n  } else if (frCo && frCo.status === 'ceased') {\n    frStatus = 'ceased';\n    reasons.push('French company is ceased');\n  } else if (fr.found === false) {\n    frStatus = fr.error ? 'unavailable' : 'not_found';\n    reasons.push(fr.error ? 'French INSEE registry unavailable' : 'French company not found');\n  } else {\n    frStatus = String(frCo?.status || 'unknown');\n    reasons.push('French company status: ' + frStatus);\n  }\n}\n\nlet ibanState = 'not_checked';\nlet ibanSepa = false;\nif (iban) {\n  ibanSepa = Boolean(iban.sepa_member ?? iban.sepa);\n  if (iban.valid === true) {\n    ibanState = 'valid';\n  } else {\n    ibanState = 'invalid';\n    reasons.push('Invalid IBAN or BIC checksum');\n  }\n}\n\nconst compliant = Boolean(apiOk && res.compliant === true);\nif (apiOk && !compliant && reasons.length === 0) {\n  reasons.push('KYB check did not reach full compliance');\n}\nconst needsReview = Boolean(apiOk && (reasons.length > 0 || !compliant));\n\nconst vatSummary = vat\n  ? (vatState === 'valid' ? 'Valid' : (vatState === 'invalid' ? 'Invalid' : 'Unavailable (null)'))\n    + (vat.vat_full ? ' ' + vat.vat_full : '')\n    + (vat.name ? ' - ' + vat.name : '')\n    + (vat.vies_status ? ' (' + vat.vies_status + ')' : '')\n  : 'not checked';\n\nconst frSummary = fr\n  ? (frCo\n      ? (frStatus === 'active' ? 'Active' : frStatus.toUpperCase())\n        + ' - ' + String(frCo.name || 'Unknown')\n        + (frCo.siret_siege ? ' (' + frCo.siret_siege + ')' : '')\n      : (frStatus === 'invalid_format' ? 'Invalid format' : (frStatus === 'unavailable' ? 'Registry unavailable' : 'Not found')))\n  : 'not checked';\n\nconst ibanSummary = iban\n  ? (ibanState === 'valid' ? 'Valid' : 'Invalid')\n    + (iban.country ? ' ' + iban.country : '')\n    + (ibanSepa ? ' (SEPA)' : '')\n  : 'not checked';\n\nconst hasProof = Boolean(proof && proof.stamped && proof.rfc3161_tsr_b64);\nconst sha256 = proof && proof.sha256 ? String(proof.sha256) : '';\nconst certificateUrl = String(res.certificate_url || '');\nconst score = apiOk ? Number(res.score) : 0;\nconst reviewReasons = reasons.length ? reasons.join('; ') : 'All requested identifiers passed';\nconst proofLine = hasProof\n  ? 'Attached (freetsa.org TSA, SHA-256 ' + sha256.slice(0, 16) + '...; technical proof, not eIDAS)'\n  : 'Not stamped';\n\nreturn [{\n  json: {\n    checked_at: String(res.checked_at || new Date().toISOString()),\n    api_ok: apiOk,\n    error_message: errMsg || (apiOk ? '' : 'Empty VatProof KYB response'),\n    compliant,\n    needs_review: needsReview,\n    score,\n    review_reasons: reviewReasons,\n    vat_state: vatState,\n    vat_full: String(vat?.vat_full || ''),\n    vat_name: String(vat?.name || ''),\n    vat_vies_status: String(vat?.vies_status || ''),\n    vat_consultation_number: String(vat?.consultation_number || ''),\n    fr_status: frStatus,\n    fr_name: String(frCo?.name || ''),\n    fr_siret: String(frCo?.siret_siege || ''),\n    iban_state: ibanState,\n    iban_country: String(iban?.country || ''),\n    iban_sepa: ibanSepa,\n    rfc3161_stamped: hasProof,\n    sha256,\n    certificate_url: certificateUrl,\n    credits_remaining: String(res.credits_remaining ?? ''),\n    slack_failure_text: ':x: *VatProof KYB Check Failed*\\n• Reason: ' + (errMsg || 'Empty VatProof KYB response') + '\\n• Docs: https://vatproof.creasework.com/docs',\n    slack_review_text: ':warning: *KYB Compliance Review Required* (Score: ' + score + '/100)\\n• Issues: ' + reviewReasons + '\\n• EU VAT: ' + vatSummary + '\\n• FR INSEE: ' + frSummary + '\\n• IBAN/BIC: ' + ibanSummary + '\\n• RFC 3161 Proof: ' + proofLine + (certificateUrl ? '\\n• Certificate: ' + certificateUrl : ''),\n    slack_ok_text: ':white_check_mark: *KYB Compliance Verified* (Score: ' + score + '/100)\\n• EU VAT: ' + vatSummary + '\\n• FR INSEE: ' + frSummary + '\\n• IBAN/BIC: ' + ibanSummary + '\\n• RFC 3161 Proof: ' + proofLine + (certificateUrl ? '\\n• Certificate: ' + certificateUrl : '')\n  }\n}];"
+      },
+      "id": "vp-normalize-v2",
+      "name": "Normalize KYB Result and Proof",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "vp-cond-ok",
+              "leftValue": "={{ $json.api_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "vp-if-ok-v2",
+      "name": "If KYB Check Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        288
       ]
     },
     {
@@ -131,16 +267,301 @@
           "value": "#compliance-alerts",
           "mode": "name"
         },
-        "text": "={{ `🚨 *KYB Compliance Review Required* (Score: ${$json.score}/100)\\n• *Issues:* ${$json.reasons_text}\\n• *EU VAT:* ${$json.vat_summary}\\n• *FR INSEE:* ${$json.fr_summary}\\n• *IBAN/BIC:* ${$json.iban_summary}\\n• *RFC 3161 Proof:* ${$json.has_rfc3161_proof ? \"✅ Attached (freetsa.org TSA · non-notary timestamp)\" : \"— (Pro/Agency)\"}${ $json.certificate_url ? \"\\n• *Certificate:* \" + $json.certificate_url : \"\" }\\n_VatProof by Creasework · Credits left: ${$json.credits_remaining}_` }}",
+        "text": "={{ $json.slack_failure_text }}",
         "otherOptions": {}
       },
-      "id": "vp-slack-alert-0006",
-      "name": "Slack — #compliance-alerts",
+      "id": "vp-slack-fail-v2",
+      "name": "Send KYB Error to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
       "position": [
-        1280,
-        440
+        1648,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KYB_Checks",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checked_at": "={{ $json.checked_at }}",
+            "compliant": "={{ $json.compliant }}",
+            "score": "={{ $json.score }}",
+            "review_reasons": "={{ $json.review_reasons }}",
+            "vat_state": "={{ $json.vat_state }}",
+            "vat_full": "={{ $json.vat_full }}",
+            "vat_name": "={{ $json.vat_name }}",
+            "vat_vies_status": "={{ $json.vat_vies_status }}",
+            "vat_consultation_number": "={{ $json.vat_consultation_number }}",
+            "fr_status": "={{ $json.fr_status }}",
+            "fr_name": "={{ $json.fr_name }}",
+            "fr_siret": "={{ $json.fr_siret }}",
+            "iban_state": "={{ $json.iban_state }}",
+            "iban_country": "={{ $json.iban_country }}",
+            "iban_sepa": "={{ $json.iban_sepa }}",
+            "rfc3161_stamped": "={{ $json.rfc3161_stamped }}",
+            "sha256": "={{ $json.sha256 }}",
+            "certificate_url": "={{ $json.certificate_url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "checked_at",
+              "displayName": "checked_at",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "compliant",
+              "displayName": "compliant",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "review_reasons",
+              "displayName": "review_reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vat_state",
+              "displayName": "vat_state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vat_full",
+              "displayName": "vat_full",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vat_name",
+              "displayName": "vat_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vat_vies_status",
+              "displayName": "vat_vies_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vat_consultation_number",
+              "displayName": "vat_consultation_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fr_status",
+              "displayName": "fr_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fr_name",
+              "displayName": "fr_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fr_siret",
+              "displayName": "fr_siret",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "iban_state",
+              "displayName": "iban_state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "iban_country",
+              "displayName": "iban_country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "iban_sepa",
+              "displayName": "iban_sepa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "rfc3161_stamped",
+              "displayName": "rfc3161_stamped",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sha256",
+              "displayName": "sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "certificate_url",
+              "displayName": "certificate_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "vp-sheets-v2",
+      "name": "Append KYB Row in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      },
+      "position": [
+        1920,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "vp-cond-review",
+              "leftValue": "={{ $('Normalize KYB Result and Proof').first().json.needs_review }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "vp-if-review-v2",
+      "name": "If KYB Needs Compliance Review",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $('Normalize KYB Result and Proof').first().json.slack_review_text }}",
+        "otherOptions": {}
+      },
+      "id": "vp-slack-review-v2",
+      "name": "Send Review Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        2400,
+        288
       ]
     },
     {
@@ -151,65 +572,179 @@
           "value": "#compliance-log",
           "mode": "name"
         },
-        "text": "={{ `✅ *KYB Compliance Verified* (Score: ${$json.score}/100)\\n• *EU VAT:* ${$json.vat_summary}\\n• *FR INSEE:* ${$json.fr_summary}\\n• *IBAN/BIC:* ${$json.iban_summary}\\n• *RFC 3161 Proof:* ${$json.has_rfc3161_proof ? \"✅ Attached (SHA-256 \" + String($json.sha256).slice(0, 16) + \" · non-notary timestamp)\" : \"— (Pro/Agency)\"}${ $json.certificate_url ? \"\\n• *Certificate:* \" + $json.certificate_url : \"\" }\\n_VatProof by Creasework · Credits left: ${$json.credits_remaining}_` }}",
+        "text": "={{ $('Normalize KYB Result and Proof').first().json.slack_ok_text }}",
         "otherOptions": {}
       },
-      "id": "vp-slack-log-0007",
-      "name": "Slack — #compliance-log",
+      "id": "vp-slack-ok-v2",
+      "name": "Log Verified KYB in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
       "position": [
-        1280,
-        680
+        2400,
+        464
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "vp-err-trigger-v2",
+      "name": "When Workflow Error Occurs",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        496,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *VatProof Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'New Customer EU KYB Check' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "vp-slack-err-v2",
+      "name": "Send Workflow Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        704,
+        912
       ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Webhook — New Customer KYB": {
+    "When KYB Webhook Called": {
       "main": [
         [
           {
-            "node": "VatProof — Run KYB Compliance Check",
+            "node": "Validate KYB Identifiers",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "VatProof — Run KYB Compliance Check": {
+    "Validate KYB Identifiers": {
       "main": [
         [
           {
-            "node": "Normalize KYB Compliance & Proof",
+            "node": "If KYB Identifiers Provided",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize KYB Compliance & Proof": {
+    "If KYB Identifiers Provided": {
       "main": [
         [
           {
-            "node": "IF — Invalid VAT/IBAN or Ceased Company",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "IF — Invalid VAT/IBAN or Ceased Company": {
-      "main": [
-        [
-          {
-            "node": "Slack — #compliance-alerts",
+            "node": "Run VatProof KYB Check",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Slack — #compliance-log",
+            "node": "Stop Empty KYB Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run VatProof KYB Check": {
+      "main": [
+        [
+          {
+            "node": "Normalize KYB Result and Proof",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize KYB Result and Proof": {
+      "main": [
+        [
+          {
+            "node": "If KYB Check Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If KYB Check Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Append KYB Row in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send KYB Error to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append KYB Row in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If KYB Needs Compliance Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If KYB Needs Compliance Review": {
+      "main": [
+        [
+          {
+            "node": "Send Review Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Verified KYB in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Workflow Error Occurs": {
+      "main": [
+        [
+          {
+            "node": "Send Workflow Error to Slack",
             "type": "main",
             "index": 0
           }
@@ -217,14 +752,31 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 1,
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "tags": [
+    {
+      "name": "VatProof"
+    },
+    {
+      "name": "Creasework"
+    },
+    {
+      "name": "KYB"
+    },
+    {
+      "name": "EU VAT"
+    },
+    {
+      "name": "Compliance"
+    },
+    {
+      "name": "Google Sheets"
+    }
+  ]
 }
