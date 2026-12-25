@@ -14,9 +14,19 @@ Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's
 | [`leadlens-new-signup-enrichment.json`](leadlens-new-signup-enrichment.json) | **LeadLens** | 21 (14 / 7) | Webhook (`email` or `domain`) → skip free mail → `POST /v1/enrich` (56 tech signatures, MX/SPF/DMARC, role emails) → Score 0–100 → Google Sheets (`Enriched_Leads`) → Slack `#sales-alerts` / `#signups` & Error Trigger | 25 domains/mo | [Solo €7.20/mo (€9)](https://leadlens.creasework.com/pricing?ref=n8n) · [Starter €31.20/mo (€39)](https://leadlens.creasework.com/pricing?ref=n8n) · [Pro €79.20/mo (€99)](https://leadlens.creasework.com/pricing?ref=n8n) · [Agency €199.20/mo (€249)](https://leadlens.creasework.com/pricing?ref=n8n) |
 | [`vatproof-new-customer-kyb-slack.json`](vatproof-new-customer-kyb-slack.json) | **VatProof** | 21 (14 / 7) | Webhook (`vat`, `siret`, `iban`) → `POST /v1/kyb` (EU VIES with `valid: null` handling, INSEE, IBAN/BIC, optional RFC 3161) → Google Sheets (`KYB_Checks`) → Slack `#compliance-alerts` / `#compliance-log` & Error Trigger | 25 checks/mo | [Solo €7.20/mo (€9)](https://vatproof.creasework.com/pricing?ref=n8n) · [Starter €31.20/mo (€39)](https://vatproof.creasework.com/pricing?ref=n8n) · [Pro €79.20/mo (€99)](https://vatproof.creasework.com/pricing?ref=n8n) · [Agency €199.20/mo (€249)](https://vatproof.creasework.com/pricing?ref=n8n) |
 
-> **Founding Member rate:** **20% off your first 3 months auto-applied at checkout** (`FOUNDING20`) across all 7 individual products above. Also available on the **[All-Access Agency Pass (€199/mo)](https://creasework.com/#agency-pass)**.
+> **Founding Member rate:** **20% off your first 3 months auto-applied at checkout** (`FOUNDING20`) across all 7 individual products above. Also available as **[Builder Pass €23.20/mo](https://creasework.com/#builder-pass)** *(reg. €29/mo — all 7 Solo APIs & 83 MCP tools)* and **[All-Access Agency Pass (€199/mo)](https://creasework.com/#agency-pass)**.
 >
 > *Timestamp note:* RFC 3161 timestamps in Shotmint, RegWatch, and VatProof are issued via `freetsa.org` as independent technical proof only — not a notary, bailiff, or eIDAS-qualified legal timestamp. EU VIES can return `valid: null` when a national register is temporarily unavailable; the VatProof workflow routes those checks for manual review instead of marking them invalid.
+
+## Live RegWatch Pricing Tracker (RSS 2.0 & JSON API)
+
+Subscribe directly to live, deterministic SaaS pricing-page snapshots from n8n (**RSS Read** or **HTTP Request** node, no API key required):
+
+- **Tracker index:** `https://regwatch.creasework.com/tracker`
+- **RSS 2.0 feed:** `https://regwatch.creasework.com/tracker/feed.xml`
+- **Per-vendor JSON API:** `https://regwatch.creasework.com/track/<slug>.json` (example: `https://regwatch.creasework.com/track/digitalocean-pricing.json`)
+
+Each JSON endpoint returns the latest deterministic snapshot (`ok`, `slug`, `name`, `category`, `pricing_url`, `last_status`, `http_status`, `price_count`, `word_count`, `sha256`, `checked_at`) — ideal for diffing competitor pricing in n8n without calling an LLM. To monitor your own custom URLs daily across all 7 Creasework APIs, see [**Builder Pass €23.20/mo**](https://creasework.com/#builder-pass) *(reg. €29/mo, `FOUNDING20` × 3 mo)* or [RegWatch Solo €7.20/mo](https://regwatch.creasework.com/pricing?ref=n8n).
 
 ## 60-Second Import Guide
 
@@ -74,7 +84,7 @@ You can also pass `{"domain": "linear.app"}`. Personal free-mail domains are ski
 - DocParse: https://docparse.creasework.com/docs · OpenAPI: https://docparse.creasework.com/openapi.json
 - GeoPulse: https://geopulse.creasework.com/docs · OpenAPI: https://geopulse.creasework.com/openapi.json
 - LeadLens: https://leadlens.creasework.com/docs · OpenAPI: https://leadlens.creasework.com/openapi.json
-- RegWatch: https://regwatch.creasework.com/docs · OpenAPI: https://regwatch.creasework.com/openapi.json
+- RegWatch: https://regwatch.creasework.com/docs · OpenAPI: https://regwatch.creasework.com/openapi.json · Tracker: https://regwatch.creasework.com/tracker · RSS: https://regwatch.creasework.com/tracker/feed.xml
 - ShipCheck: https://shipcheck.creasework.com/docs · OpenAPI: https://shipcheck.creasework.com/openapi.json
 - VatProof: https://vatproof.creasework.com/docs · OpenAPI: https://vatproof.creasework.com/openapi.json
 - Support: hello@creasework.com · Creasework
