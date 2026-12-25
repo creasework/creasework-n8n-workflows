@@ -1,21 +1,116 @@
 {
-  "name": "ShipCheck — Post-Deploy 6-Pillar Audit & Incident Alert (Slack / Discord)",
+  "name": "Post-Deploy Website Audit and Incident Alert",
   "nodes": [
     {
       "parameters": {
-        "content": "## ShipCheck by Creasework — Post-Deploy Website QA Alert\n\nTriggered after every deploy (Vercel, Netlify, GitHub Actions, Railway, Render, etc.). Runs a 6-pillar live audit (**Uptime/TTFB, SSL expiry, Security Headers, Broken Links, SEO/AI readiness, Email DNS**) and alerts Slack or Discord if `critical_count > 0` or `score < 80`.\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**10 audits/month + 1 daily site**, no card):\n   `curl -X POST https://shipcheck.creasework.com/v1/keys/free`\n2. Set n8n environment variables:\n   - `SHIPCHECK_API_KEY` (`sc_...`)\n   - `DEPLOY_SITE_URL` (fallback URL when webhook payload omits `url`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n   - `DISCORD_WEBHOOK_URL` (optional — enable the disabled Discord node if needed)\n3. Point your deploy webhook at the Webhook node URL with JSON:\n   `{\"url\": \"https://your-site.com\", \"deploy_ref\": \"main@a1b2c3d\"}`\n\n### Recurring Plans (`FOUNDING20` -20% × 3 mo · 2 Months Free Annual)\n- **Solo €7.20/mo** (reg. €9/mo)\n- **Starter €15.20/mo** (reg. €19/mo, 5 sites, hourly, 500 audits/mo)\n- **Pro €39.20/mo** (reg. €49/mo, 25 sites, 15-min, 5,000 audits/mo)\n- **Agency €119.20/mo** (reg. €149/mo, 100 sites, 5-min, 25,000 audits/mo, white-label PDF reports)\n- Plans & pricing: https://shipcheck.creasework.com/pricing?ref=n8n · Support: hello@creasework.com",
-        "height": 420,
-        "width": 560,
-        "color": 5
+        "content": "## Post-Deploy Website Audit and Incident Alert\n\n### How it works\n\n1. Triggers after deployments via a POST webhook or every day at 07:00 UTC for scheduled site health checks.\n2. Validates the target HTTP(S) URL, deploy reference, and minimum score threshold, stopping malformed requests cleanly.\n3. Runs a six-pillar ShipCheck live audit covering uptime, SSL expiry, security headers, broken links, SEO/AI readiness, and email DNS.\n4. Normalizes the scorecard, logs every run to Google Sheets (`Audit_History`), and checks critical issues, score thresholds, and SSL expiry under 14 days.\n5. Sends incident alerts to Slack and an optional disabled Discord node, logs healthy deploys separately, and catches crashes via an Error Trigger.\n\n### Setup steps\n\n- [ ] Create a Google Sheet with an `Audit_History` tab and set its Document ID on the Google Sheets node.\n- [ ] Connect Google Sheets OAuth2 and Slack credentials to their corresponding nodes.\n- [ ] Create an HTTP Header Auth credential (`X-API-Key`) using a key from [ShipCheck API Guide](https://shipcheck.creasework.com/ci-website-audit-api) and assign it to `Run ShipCheck Site Audit`.\n- [ ] Replace the fallback `defaultUrl` inside `Normalize Audit Target`, send a test POST with `{\"url\": \"https://your-site.com\"}`, and activate.\n\n### Customization\n\nAdjust the `80` score threshold, `14`-day SSL warning window, schedule hour, or Slack channels (`#ops-alerts` and `#deploy-log`). To enable Discord alerts, paste your webhook URL into `Send Discord Incident Embed` and turn the node on.",
+        "width": 480,
+        "height": 832
       },
-      "id": "sc-note-0001",
-      "name": "Sticky Note — Setup & Pricing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        40
-      ]
+        -128,
+        96
+      ],
+      "id": "sc-sticky-overview-v2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger deploy or daily audits\n\nStarts checks from a CI/CD POST webhook or every morning at 07:00 UTC.",
+        "width": 320,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        96
+      ],
+      "id": "sc-sticky-g1-v2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Validate target site URL\n\nNormalizes webhook or fallback URLs, applies thresholds, and stops invalid requests.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        96
+      ],
+      "id": "sc-sticky-g2-v2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Run six pillar site audit\n\nCalls ShipCheck with header auth and formats scorecards, SSL status, and alert payloads.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        96
+      ],
+      "id": "sc-sticky-g3-v2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Log history and check thresholds\n\nAppends every audit result to Google Sheets and evaluates alert criteria.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        96
+      ],
+      "id": "sc-sticky-g4-v2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Dispatch incident or healthy alert\n\nPosts failures to Slack and optional Discord, or logs passing checks in deploy history.",
+        "width": 480,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        96
+      ],
+      "id": "sc-sticky-g5-v2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Handle unexpected workflow errors\n\nCatches unhandled workflow crashes and alerts operations in Slack with node details.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "sc-sticky-g6-v2",
+      "name": "Sticky Note6"
     },
     {
       "parameters": {
@@ -24,161 +119,49 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "sc-webhook-0002",
-      "name": "Webhook — Post-Deploy Hook",
+      "id": "sc-webhook-v2",
+      "name": "When Deploy Webhook Called",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [
-        220,
-        540
-      ],
-      "webhookId": "shipcheck-post-deploy-audit"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://shipcheck.creasework.com/v1/audit",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.SHIPCHECK_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.body?.url || $json.url || $env.DEPLOY_SITE_URL, save_report: true }) }}",
-        "options": {
-          "timeout": 25000
-        }
-      },
-      "id": "sc-http-audit-0003",
-      "name": "ShipCheck — Run Site Audit",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "webhookId": "shipcheck-post-deploy-audit",
       "position": [
         480,
-        540
+        288
       ]
     },
     {
       "parameters": {
-        "mode": "manual",
-        "assignments": {
-          "assignments": [
+        "rule": {
+          "interval": [
             {
-              "id": "sc-f-01",
-              "name": "url",
-              "value": "={{ $json.url ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-02",
-              "name": "score",
-              "value": "={{ Number($json.score ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-03",
-              "name": "grade",
-              "value": "={{ $json.grade ?? 'F' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-04",
-              "name": "critical_count",
-              "value": "={{ Number($json.critical_count ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-05",
-              "name": "warning_count",
-              "value": "={{ Number($json.warning_count ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-06",
-              "name": "ssl_days_left",
-              "value": "={{ $json.ssl_days_left ?? $json.checks?.tls?.days_remaining ?? 'n/a' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-07",
-              "name": "http_status",
-              "value": "={{ String($json.checks?.uptime?.http_status ?? '—') }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-08",
-              "name": "ttfb_ms",
-              "value": "={{ Number($json.checks?.uptime?.ttfb_ms ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-09",
-              "name": "broken_count",
-              "value": "={{ Number($json.checks?.broken_links?.broken_count ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-10",
-              "name": "broken_links_checked",
-              "value": "={{ Number($json.checks?.broken_links?.checked_count ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "sc-f-11",
-              "name": "broken_urls",
-              "value": "={{ Array.isArray($json.checks?.broken_links?.broken) ? $json.checks.broken_links.broken.slice(0, 5).map(b => typeof b === 'string' ? b : (b.url || JSON.stringify(b))).join(', ') : '' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-12",
-              "name": "top_issues",
-              "value": "={{ Array.isArray($json.issues) ? $json.issues.slice(0, 5).map(i => `• [${String(i.severity || i.status || 'warn').toUpperCase()}] ${i.title}`).join('\\n') : 'No issue details.' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-13",
-              "name": "report_id",
-              "value": "={{ $json.report_id ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-14",
-              "name": "report_url",
-              "value": "={{ $json.report_url ?? 'https://shipcheck.creasework.com/dashboard' }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-15",
-              "name": "credits_remaining",
-              "value": "={{ String($json.credits_remaining ?? '—') }}",
-              "type": "string"
-            },
-            {
-              "id": "sc-f-16",
-              "name": "deploy_ref",
-              "value": "={{ $('Webhook — Post-Deploy Hook').first().json.body?.deploy_ref || $('Webhook — Post-Deploy Hook').first().json.deploy_ref || '' }}",
-              "type": "string"
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
             }
           ]
-        },
-        "options": {}
+        }
       },
-      "id": "sc-set-0004",
-      "name": "Normalize Audit Summary",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "sc-schedule-v2",
+      "name": "Every Day at 7am UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
       "position": [
-        740,
-        540
+        480,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const defaultUrl = 'https://example.com';\nconst defaultThreshold = 80;\nconst root = $input.first()?.json || {};\nconst body = root.body && typeof root.body === 'object' ? root.body : root;\n\nlet rawUrl = String(body.url || root.url || defaultUrl).trim();\nif (rawUrl && !/^[a-z][a-z0-9+.-]*:\\/\\//i.test(rawUrl) && !/^(javascript|data|vbscript|file):/i.test(rawUrl)) {\n  rawUrl = 'https://' + rawUrl;\n}\n\nconst rawThreshold = Number(body.score_threshold ?? root.score_threshold ?? defaultThreshold);\nconst threshold = Number.isFinite(rawThreshold) ? Math.min(100, Math.max(0, rawThreshold)) : defaultThreshold;\nconst deployRef = String(body.deploy_ref || root.deploy_ref || '').trim().slice(0, 120);\nconst environment = String(body.environment || root.environment || 'production').trim().slice(0, 40);\n\ntry {\n  const parsed = new URL(rawUrl);\n  if (!['http:', 'https:'].includes(parsed.protocol)) {\n    throw new Error('Invalid protocol');\n  }\n  return [{\n    json: {\n      valid: true,\n      url: parsed.toString(),\n      deploy_ref: deployRef,\n      environment,\n      score_threshold: threshold,\n      error_reason: ''\n    }\n  }];\n} catch {\n  return [{\n    json: {\n      valid: false,\n      url: rawUrl.slice(0, 160),\n      deploy_ref: deployRef,\n      environment,\n      score_threshold: threshold,\n      error_reason: 'Invalid HTTP or HTTPS target URL'\n    }\n  }];\n}"
+      },
+      "id": "sc-normalize-target-v2",
+      "name": "Normalize Audit Target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        288
       ]
     },
     {
@@ -187,163 +170,543 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "sc-c-01",
-              "leftValue": "={{ Number($json.critical_count ?? 0) }}",
-              "rightValue": 0,
+              "id": "sc-cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
               "operator": {
-                "type": "number",
-                "operation": "gt"
-              }
-            },
-            {
-              "id": "sc-c-02",
-              "leftValue": "={{ Number($json.score ?? 100) }}",
-              "rightValue": 80,
-              "operator": {
-                "type": "number",
-                "operation": "lt"
+                "type": "boolean",
+                "operation": "equals"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "sc-if-0005",
-      "name": "IF — Critical Issues or Score < 80",
+      "id": "sc-if-valid-v2",
+      "name": "If Target URL Valid",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2,
       "position": [
-        1000,
-        540
+        1056,
+        288
       ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: `ShipCheck Alert: ${$json.url} scored ${$json.score}/100 (Grade ${$json.grade}) — ${$json.critical_count} critical, ${$json.broken_count} broken links`, blocks: [ { type: 'header', text: { type: 'plain_text', text: `ShipCheck Post-Deploy Alert — Grade ${$json.grade} (${$json.score}/100)`.slice(0, 150), emoji: true } }, { type: 'section', fields: [ { type: 'mrkdwn', text: `*Site:*\\n${$json.url}` }, { type: 'mrkdwn', text: `*HTTP / TTFB:*\\n${$json.http_status} · ${$json.ttfb_ms} ms` }, { type: 'mrkdwn', text: `*SSL Days Left:*\\n${$json.ssl_days_left}` }, { type: 'mrkdwn', text: `*Broken Links:*\\n${$json.broken_count} / ${$json.broken_links_checked}` }, { type: 'mrkdwn', text: `*Issues:*\\n${$json.critical_count} critical · ${$json.warning_count} warnings` }, { type: 'mrkdwn', text: `*Deploy Ref:*\\n${$json.deploy_ref || '—'}` } ] }, { type: 'section', text: { type: 'mrkdwn', text: `*Top Issues:*\\n${$json.top_issues}${$json.broken_urls ? '\\n*Broken:* ' + $json.broken_urls : ''}` } }, { type: 'context', elements: [ { type: 'mrkdwn', text: `<${$json.report_url}|Open Full Report> · ShipCheck by Creasework · Credits left: ${$json.credits_remaining} · <https://shipcheck.creasework.com/pricing?ref=n8n|Pricing & Plans>` } ] } ] }) }}",
-        "options": {
-          "timeout": 15000
-        }
-      },
-      "id": "sc-http-slack-0006",
-      "name": "Slack — Incident Alert (Block Kit)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1280,
-        360
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ username: 'ShipCheck', embeds: [ { title: `Post-Deploy Alert — Grade ${$json.grade} (${$json.score}/100)`, url: $json.report_url, color: Number($json.critical_count) > 0 ? 15158332 : 15105570, description: `${$json.url}${$json.deploy_ref ? ' (' + $json.deploy_ref + ')' : ''}\\n\\n${$json.top_issues}${$json.broken_urls ? '\\n\\n**Broken:** ' + $json.broken_urls : ''}`.slice(0, 3800), fields: [ { name: 'SSL Days Left', value: String($json.ssl_days_left), inline: true }, { name: 'Broken Links', value: `${$json.broken_count} / ${$json.broken_links_checked}`, inline: true }, { name: 'Critical / Warn', value: `${$json.critical_count} / ${$json.warning_count}`, inline: true }, { name: 'HTTP / TTFB', value: `${$json.http_status} · ${$json.ttfb_ms} ms`, inline: true } ], footer: { text: `ShipCheck by Creasework · Credits left: ${$json.credits_remaining}` } } ] }) }}",
-        "options": {
-          "timeout": 15000
-        }
-      },
-      "id": "sc-http-discord-0007",
-      "name": "Discord — Incident Embed (Optional)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1280,
-        540
-      ],
-      "disabled": true
     },
     {
       "parameters": {},
-      "id": "sc-noop-0008",
-      "name": "Deploy Healthy — Done",
+      "id": "sc-noop-invalid-v2",
+      "name": "Stop Invalid Audit Request",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1280,
-        720
+        1056,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://shipcheck.creasework.com/v1/audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url, save_report: true }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "sc-http-audit-v2",
+      "name": "Run ShipCheck Site Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SHIPCHECK_CREDENTIAL_ID",
+          "name": "ShipCheck API Key"
+        }
+      },
+      "position": [
+        1328,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const target = $('Normalize Audit Target').first().json || {};\nconst res = $input.first()?.json || {};\nconst errMsg = typeof res.error === 'string' ? res.error : (res.error?.message || '');\nconst auditOk = Boolean(!errMsg && (res.score !== undefined || res.grade));\n\nconst score = auditOk ? Number(res.score ?? 0) : 0;\nconst grade = auditOk ? String(res.grade ?? 'F') : 'ERR';\nconst criticalCount = auditOk ? Number(res.critical_count ?? 0) : 0;\nconst warningCount = auditOk ? Number(res.warning_count ?? 0) : 0;\nconst rawSslDays = res.ssl_days_left ?? res.checks?.tls?.days_remaining;\nconst sslDaysNum = rawSslDays !== undefined && rawSslDays !== null && rawSslDays !== '' && Number.isFinite(Number(rawSslDays))\n  ? Number(rawSslDays)\n  : null;\nconst httpStatus = String(res.checks?.uptime?.http_status ?? 'n/a');\nconst ttfbMs = Number(res.checks?.uptime?.ttfb_ms ?? 0);\nconst brokenCount = Number(res.checks?.broken_links?.broken_count ?? 0);\nconst brokenChecked = Number(res.checks?.broken_links?.checked_count ?? 0);\nconst brokenList = Array.isArray(res.checks?.broken_links?.broken)\n  ? res.checks.broken_links.broken.slice(0, 5).map((b) => (typeof b === 'string' ? b : (b.url || JSON.stringify(b))))\n  : [];\nconst topIssuesList = Array.isArray(res.issues)\n  ? res.issues.slice(0, 5).map((i) => '• [' + String(i.severity || i.status || 'warn').toUpperCase() + '] ' + i.title)\n  : [];\n\nconst threshold = Number(target.score_threshold ?? 80);\nconst sslExpiring = Boolean(sslDaysNum !== null && sslDaysNum < 14);\nconst needsAlert = Boolean(!auditOk || criticalCount > 0 || score < threshold || sslExpiring);\nconst reportUrl = String(res.report_url || 'https://shipcheck.creasework.com/dashboard');\nconst siteUrl = String(res.url || target.url || '');\nconst statusLabel = !auditOk ? 'FAILED' : (needsAlert ? 'ALERT' : 'HEALTHY');\n\nconst discordPayload = {\n  username: 'ShipCheck',\n  embeds: [\n    {\n      title: !auditOk\n        ? 'Post-Deploy Audit Failed'\n        : 'Post-Deploy Alert — Grade ' + grade + ' (' + score + '/100)',\n      url: reportUrl,\n      color: !auditOk || criticalCount > 0 ? 15158332 : 15105570,\n      description: (!auditOk\n        ? siteUrl + '\\nError: ' + (errMsg || 'Audit request failed')\n        : siteUrl + (target.deploy_ref ? ' (' + target.deploy_ref + ')' : '') + '\\n\\n' + (topIssuesList.join('\\n') || 'See full report.') + (brokenList.length ? '\\n\\nBroken: ' + brokenList.join(', ') : '')\n      ).slice(0, 3800),\n      fields: [\n        { name: 'SSL Days Left', value: sslDaysNum !== null ? String(sslDaysNum) : 'n/a', inline: true },\n        { name: 'Broken Links', value: brokenCount + ' / ' + brokenChecked, inline: true },\n        { name: 'Critical / Warn', value: criticalCount + ' / ' + warningCount, inline: true },\n        { name: 'HTTP / TTFB', value: httpStatus + ' · ' + ttfbMs + ' ms', inline: true }\n      ]\n    }\n  ]\n};\n\nreturn [{\n  json: {\n    checked_at: new Date().toISOString(),\n    url: siteUrl,\n    environment: target.environment || 'production',\n    deploy_ref: target.deploy_ref || '',\n    audit_ok: auditOk,\n    status: statusLabel,\n    needs_alert: needsAlert,\n    score,\n    grade,\n    critical_count: criticalCount,\n    warning_count: warningCount,\n    ssl_days_left: sslDaysNum !== null ? String(sslDaysNum) : 'n/a',\n    http_status: httpStatus,\n    ttfb_ms: ttfbMs,\n    broken_count: brokenCount,\n    broken_links_checked: brokenChecked,\n    broken_urls: brokenList.join(', '),\n    top_issues: topIssuesList.join('\\n') || (auditOk ? 'No critical issues reported.' : (errMsg || 'Audit request failed')),\n    report_url: reportUrl,\n    error_message: errMsg,\n    slack_alert_text: !auditOk\n      ? ':x: *ShipCheck Audit Failed*\\n• Site: ' + siteUrl + '\\n• Deploy: ' + (target.deploy_ref || 'scheduled') + '\\n• Reason: ' + (errMsg || 'Audit request failed')\n      : ':rotating_light: *ShipCheck Post-Deploy Alert — Grade ' + grade + ' (' + score + '/100)*\\n• Site: ' + siteUrl + ' (' + (target.environment || 'production') + ')\\n• Deploy: ' + (target.deploy_ref || 'scheduled') + '\\n• HTTP / TTFB: ' + httpStatus + ' · ' + ttfbMs + ' ms | SSL days left: ' + (sslDaysNum !== null ? sslDaysNum : 'n/a') + '\\n• Broken links: ' + brokenCount + ' / ' + brokenChecked + ' | Critical: ' + criticalCount + ' | Warnings: ' + warningCount + (topIssuesList.length ? '\\n' + topIssuesList.join('\\n') : '') + '\\n• Report: ' + reportUrl,\n    slack_healthy_text: ':white_check_mark: *ShipCheck Deploy Healthy — Grade ' + grade + ' (' + score + '/100)*\\n• Site: ' + siteUrl + ' | Deploy: ' + (target.deploy_ref || 'scheduled') + ' | TTFB: ' + ttfbMs + ' ms | SSL: ' + (sslDaysNum !== null ? sslDaysNum : 'n/a') + 'd\\n• Report: ' + reportUrl,\n    discord_payload: discordPayload\n  }\n}];"
+      },
+      "id": "sc-evaluate-v2",
+      "name": "Evaluate Audit Scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit_History",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checked_at": "={{ $json.checked_at }}",
+            "url": "={{ $json.url }}",
+            "environment": "={{ $json.environment }}",
+            "deploy_ref": "={{ $json.deploy_ref }}",
+            "status": "={{ $json.status }}",
+            "score": "={{ $json.score }}",
+            "grade": "={{ $json.grade }}",
+            "critical_count": "={{ $json.critical_count }}",
+            "warning_count": "={{ $json.warning_count }}",
+            "ssl_days_left": "={{ $json.ssl_days_left }}",
+            "http_status": "={{ $json.http_status }}",
+            "ttfb_ms": "={{ $json.ttfb_ms }}",
+            "broken_count": "={{ $json.broken_count }}",
+            "report_url": "={{ $json.report_url }}",
+            "error_message": "={{ $json.error_message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "checked_at",
+              "displayName": "checked_at",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "deploy_ref",
+              "displayName": "deploy_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "grade",
+              "displayName": "grade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "critical_count",
+              "displayName": "critical_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "warning_count",
+              "displayName": "warning_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "ssl_days_left",
+              "displayName": "ssl_days_left",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "http_status",
+              "displayName": "http_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "ttfb_ms",
+              "displayName": "ttfb_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "broken_count",
+              "displayName": "broken_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "report_url",
+              "displayName": "report_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sc-sheets-v2",
+      "name": "Append Audit History in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      },
+      "position": [
+        1808,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "sc-cond-alert",
+              "leftValue": "={{ $('Evaluate Audit Scorecard').first().json.needs_alert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "sc-if-alert-v2",
+      "name": "If Alert Threshold Triggered",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $('Evaluate Audit Scorecard').first().json.slack_alert_text }}",
+        "otherOptions": {}
+      },
+      "id": "sc-slack-alert-v2",
+      "name": "Send Incident Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        2288,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/REPLACE_WITH_WEBHOOK_ID/REPLACE_WITH_TOKEN",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Evaluate Audit Scorecard').first().json.discord_payload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "sc-discord-v2",
+      "name": "Send Discord Incident Embed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        2288,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#deploy-log",
+          "mode": "name"
+        },
+        "text": "={{ $('Evaluate Audit Scorecard').first().json.slack_healthy_text }}",
+        "otherOptions": {}
+      },
+      "id": "sc-slack-ok-v2",
+      "name": "Log Healthy Audit in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        2496,
+        288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "sc-err-trigger-v2",
+      "name": "When Workflow Error Occurs",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        496,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ops-alerts",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *ShipCheck Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'Post-Deploy Audit' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "sc-slack-err-v2",
+      "name": "Send Workflow Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        704,
+        912
       ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Webhook — Post-Deploy Hook": {
+    "When Deploy Webhook Called": {
       "main": [
         [
           {
-            "node": "ShipCheck — Run Site Audit",
+            "node": "Normalize Audit Target",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ShipCheck — Run Site Audit": {
+    "Every Day at 7am UTC": {
       "main": [
         [
           {
-            "node": "Normalize Audit Summary",
+            "node": "Normalize Audit Target",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Audit Summary": {
+    "Normalize Audit Target": {
       "main": [
         [
           {
-            "node": "IF — Critical Issues or Score < 80",
+            "node": "If Target URL Valid",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "IF — Critical Issues or Score < 80": {
+    "If Target URL Valid": {
       "main": [
         [
           {
-            "node": "Slack — Incident Alert (Block Kit)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Discord — Incident Embed (Optional)",
+            "node": "Run ShipCheck Site Audit",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Deploy Healthy — Done",
+            "node": "Stop Invalid Audit Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ShipCheck Site Audit": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Audit Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Audit Scorecard": {
+      "main": [
+        [
+          {
+            "node": "Append Audit History in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Audit History in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If Alert Threshold Triggered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Alert Threshold Triggered": {
+      "main": [
+        [
+          {
+            "node": "Send Incident Alert to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Discord Incident Embed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Healthy Audit in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Workflow Error Occurs": {
+      "main": [
+        [
+          {
+            "node": "Send Workflow Error to Slack",
             "type": "main",
             "index": 0
           }
@@ -351,14 +714,31 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 1,
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "tags": [
+    {
+      "name": "ShipCheck"
+    },
+    {
+      "name": "Creasework"
+    },
+    {
+      "name": "CI CD"
+    },
+    {
+      "name": "Website Audit"
+    },
+    {
+      "name": "SSL"
+    },
+    {
+      "name": "Slack"
+    }
+  ]
 }

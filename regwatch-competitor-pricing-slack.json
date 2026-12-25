@@ -1,21 +1,148 @@
 {
-  "name": "RegWatch — Competitor Pricing & Legal Diff Alert to Slack (RFC 3161)",
+  "name": "Competitor Pricing and Legal Diff Monitor",
   "nodes": [
     {
       "parameters": {
-        "content": "## RegWatch by Creasework — Competitor Pricing & Legal Monitor\n\nDaily automated pricing & legal page monitoring with structured **`old → new` price deltas**, SHA-256 content fingerprints, and optional **RFC 3161 timestamp proofs** (`freetsa.org`, Pro/Agency legal watches).\n\nProcessed on Creasework's dedicated server (OVHcloud Canada) — **zero third-party LLM/AI API calls**.\n*Note: RFC 3161 timestamps prove content existed at a point in time; they are not a notary seal or eIDAS-qualified legal archive.*\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**15 extracts/month + 1 weekly watch**, no card):\n   `curl -X POST https://regwatch.creasework.com/v1/keys/free`\n2. Add a watch in the dashboard (https://regwatch.creasework.com/dashboard) or via `POST /v1/watches` and copy its ID (`wtc_...`).\n3. Set n8n environment variables:\n   - `REGWATCH_API_KEY` (`rw_...`)\n   - `REGWATCH_WATCH_ID` (`wtc_...`)\n   - `SLACK_WEBHOOK_URL` (`https://hooks.slack.com/services/...`)\n4. Activate the workflow. It runs daily at 09:00 UTC and only spends 1 extract credit when a change is detected.\n\n### Recurring Plans (`FOUNDING20` -20% × 3 mo · 2 Months Free Annual)\n- **Solo €7.20/mo** (reg. €9/mo)\n- **Starter €23.20/mo** (reg. €29/mo, 10 watches, daily, 500 extracts/mo)\n- **Pro €63.20/mo** (reg. €79/mo, 50 watches, hourly, 3,000 extracts/mo, RFC 3161 proofs)\n- **Agency €159.20/mo** (reg. €199/mo, 250 watches, 15-min, 15,000 extracts/mo, RFC 3161 36-mo archive)\n- Plans & pricing: https://regwatch.creasework.com/pricing?ref=n8n · Support: hello@creasework.com",
-        "height": 420,
-        "width": 560,
-        "color": 4
+        "content": "## Competitor Pricing and Legal Diff Monitor\n\n### How it works\n\n1. Triggers daily at 09:00 UTC or on demand via a POST webhook before pricing reviews or vendor renewals.\n2. Loads active target URLs from Google Sheets, normalizes and deduplicates rows, and stops cleanly when the watchlist is empty.\n3. Matches existing RegWatch watch IDs once, then loops through each target sequentially to extract live pricing and a SHA-256 fingerprint.\n4. Compares the extracted SHA-256 digest and any watch diff history against the baseline, updating `Watchlist` and appending to `Diff_Log`.\n5. Sends structured price-change or failure alerts to Slack, paces requests by 1 second, posts a daily digest, and catches crashes via an Error Trigger.\n\n### Setup steps\n\n- [ ] Create a Google Sheet with two tabs (`Watchlist` and `Diff_Log`) and set its Document ID on all three Google Sheets nodes.\n- [ ] Connect Google Sheets OAuth2 and Slack credentials to their corresponding nodes.\n- [ ] Create an HTTP Header Auth credential (`X-API-Key`) using a key from [RegWatch API Reference](https://regwatch.creasework.com/pricing-change-api) and assign it to all three RegWatch HTTP nodes.\n- [ ] Add active URLs (`url`, `label`, `kind`, `active`) to `Watchlist`, run a test execution, and activate the workflow.\n\n### Customization\n\nAdjust the daily schedule or `#competitive-intel` channel to fit your team. Optional RFC 3161 timestamps from `freetsa.org` are returned on eligible legal watches as technical proof and are not an eIDAS-qualified legal timestamp.",
+        "width": 480,
+        "height": 832
       },
-      "id": "rw-note-0001",
-      "name": "Sticky Note — Setup & Pricing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        40
-      ]
+        -128,
+        96
+      ],
+      "id": "rw-sticky-overview-v2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger daily or manual checks\n\nStarts monitoring every day at 09:00 UTC or on demand via a POST webhook.",
+        "width": 320,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        96
+      ],
+      "id": "rw-sticky-g1-v2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Load and validate watch targets\n\nReads active rows from Google Sheets, normalizes URLs, and stops cleanly when empty.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        96
+      ],
+      "id": "rw-sticky-g2-v2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Sync watch IDs and loop\n\nFetches existing RegWatch monitors once, matches baselines, and loops one URL at a time.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        96
+      ],
+      "id": "rw-sticky-g3-v2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Extract snapshot and diff history\n\nRuns live price extraction and optionally fetches stored watch diffs when a watch ID matches.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        96
+      ],
+      "id": "rw-sticky-g4-v2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Evaluate SHA-256 diff and log\n\nCompares hashes and price deltas, updates Watchlist state, and appends rows to Diff_Log.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        96
+      ],
+      "id": "rw-sticky-g5-v2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Alert Slack and pace loop\n\nSends Slack notifications for changes or failures, stores summaries, and waits 1 second.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3344,
+        96
+      ],
+      "id": "rw-sticky-g6-v2",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## Handle unexpected workflow errors\n\nCatches unhandled workflow crashes and alerts operations in Slack with node and execution ID.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "rw-sticky-g7-v2",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Post daily change digest\n\nAggregates all processed watch outcomes once the loop ends and posts a summary to Slack.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        944,
+        752
+      ],
+      "id": "rw-sticky-g8-v2",
+      "name": "Sticky Note8"
     },
     {
       "parameters": {
@@ -30,52 +157,72 @@
           ]
         }
       },
-      "id": "rw-cron-0002",
-      "name": "Schedule Trigger — Daily Check",
+      "id": "rw-schedule-v2",
+      "name": "Every Day at 9am UTC",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        220,
-        540
+        480,
+        288
       ]
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "=https://regwatch.creasework.com/v1/watches/{{ $env.REGWATCH_WATCH_ID }}/diffs?limit=5",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.REGWATCH_API_KEY }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 20000
-        }
+        "httpMethod": "POST",
+        "path": "regwatch-check",
+        "responseMode": "onReceived",
+        "options": {}
       },
-      "id": "rw-http-diffs-0003",
-      "name": "RegWatch — Get Watch Diffs",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "rw-webhook-v2",
+      "name": "When Manual Check Triggered",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "regwatch-manual-check",
       "position": [
         480,
-        540
+        464
       ]
     },
     {
       "parameters": {
-        "jsCode": "const resp = $input.first().json || {};\nconst watch = resp.watch || {};\nconst diffs = Array.isArray(resp.diffs) ? resp.diffs : [];\nconst latest = diffs[0] || null;\n\nconst priceChanges = latest && Array.isArray(latest.price_changes) ? latest.price_changes : [];\nconst priceDeltaLines = priceChanges.slice(0, 10).map((c) => {\n  if (c.summary) return `• ${c.summary}`;\n  if (c.from !== undefined && c.to !== undefined) {\n    const plan = c.plan ? `${c.plan}: ` : '';\n    const cur = c.currency ? ` ${c.currency}` : '';\n    const intv = c.interval ? `/${c.interval}` : '';\n    return `• ${plan}${c.from}${cur}${intv} → ${c.to}${cur}${intv}`;\n  }\n  return `• ${c.type || 'changed'}`;\n});\n\nconst changed = Boolean(latest && (latest.changed || priceChanges.length > 0));\nconst hasProof = Boolean(latest && (latest.has_rfc3161_proof || latest.rfc3161_tsr_b64));\n\nreturn [{\n  json: {\n    changed,\n    watch_id: watch.id || '',\n    watch_label: watch.label || watch.url || 'Monitored page',\n    watch_url: watch.url || '',\n    watch_kind: watch.kind || 'pricing',\n    diff_id: latest ? (latest.id || '') : '',\n    checked_at: latest ? (latest.checked_at || '') : '',\n    summary: latest ? (latest.summary || 'Change detected') : 'No diffs yet',\n    price_change_count: priceChanges.length,\n    price_deltas_text: priceDeltaLines.length ? priceDeltaLines.join('\\n') : 'No structured price deltas detected (see text diff below).',\n    text_diff: latest ? String(latest.text_diff || '').slice(0, 1200) : '',\n    sha256: latest ? (latest.sha256 || '') : '',\n    has_rfc3161_proof: hasProof,\n    rfc3161_tsr_preview: hasProof && latest.rfc3161_tsr_b64 ? String(latest.rfc3161_tsr_b64).slice(0, 48) + '…' : '',\n  },\n}];"
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "options": {}
       },
-      "id": "rw-code-fmt-0004",
-      "name": "Format Latest Diff & Proof",
+      "id": "rw-sheets-read-v2",
+      "name": "Read Watchlist from Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      },
+      "position": [
+        848,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const validKinds = new Set(['pricing', 'legal', 'changelog', 'general']);\nconst seen = new Set();\nconst cleaned = [];\nlet skipped = 0;\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const activeRaw = String(row.active ?? 'true').trim().toLowerCase();\n  if (['false', '0', 'no', 'paused', 'off'].includes(activeRaw)) {\n    skipped++;\n    continue;\n  }\n  let rawUrl = String(row.url || '').trim();\n  if (!rawUrl) {\n    skipped++;\n    continue;\n  }\n  if (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(rawUrl) && !/^(javascript|data|vbscript|file):/i.test(rawUrl)) rawUrl = 'https://' + rawUrl;\n  let normalizedUrl;\n  try {\n    const parsed = new URL(rawUrl);\n    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');\n    normalizedUrl = parsed.toString();\n  } catch {\n    skipped++;\n    continue;\n  }\n  const key = normalizedUrl.toLowerCase();\n  if (seen.has(key)) {\n    skipped++;\n    continue;\n  }\n  seen.add(key);\n  const rawKind = String(row.kind || 'pricing').trim().toLowerCase();\n  cleaned.push({\n    json: {\n      has_items: true,\n      url: normalizedUrl,\n      label: String(row.label || new URL(normalizedUrl).hostname).trim().slice(0, 100),\n      kind: validKinds.has(rawKind) ? rawKind : 'pricing',\n      existing_watch_id: String(row.watch_id || '').trim(),\n      previous_sha256: String(row.last_sha256 || '').trim(),\n      skipped_rows: skipped\n    }\n  });\n}\n\nif (!cleaned.length) {\n  return [{ json: { has_items: false, skipped_rows: skipped } }];\n}\nreturn cleaned;"
+      },
+      "id": "rw-validate-v2",
+      "name": "Validate and Normalize Targets",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        740,
-        540
+        1056,
+        288
       ]
     },
     {
@@ -84,197 +231,845 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "rw-c-01",
-              "leftValue": "={{ $json.changed }}",
+              "id": "rw-cond-has-targets",
+              "leftValue": "={{ $json.has_items }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "rw-c-02",
-              "leftValue": "={{ Number($json.price_change_count ?? 0) }}",
-              "rightValue": 0,
-              "operator": {
-                "type": "number",
-                "operation": "gt"
+                "operation": "equals"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "rw-if-0005",
-      "name": "IF — Price or Content Changed",
+      "id": "rw-if-targets-v2",
+      "name": "If Watchlist Has Targets",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2,
       "position": [
-        1000,
-        540
+        1264,
+        288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "rw-noop-empty-v2",
+      "name": "Stop Empty Watchlist Run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://regwatch.creasework.com/v1/watches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "rw-http-watches-v2",
+      "name": "Fetch Existing RegWatch Watches",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_REGWATCH_CREDENTIAL_ID",
+          "name": "RegWatch API Key"
+        }
+      },
+      "position": [
+        1536,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json || {};\nconst existing = Array.isArray(resp.watches) ? resp.watches : [];\nconst byId = new Map();\nconst byUrl = new Map();\n\nfor (const w of existing) {\n  if (w && w.id) byId.set(String(w.id), w);\n  if (w && w.url) byUrl.set(String(w.url).trim().toLowerCase(), w);\n}\n\nconst targets = $('Validate and Normalize Targets').all().filter((i) => i.json && i.json.has_items);\nreturn targets.map((item) => {\n  const row = item.json;\n  const match = (row.existing_watch_id && byId.get(row.existing_watch_id))\n    || byUrl.get(String(row.url).toLowerCase())\n    || null;\n  return {\n    json: {\n      ...row,\n      resolved_watch_id: match ? String(match.id) : row.existing_watch_id,\n      previous_sha256: row.previous_sha256 || (match && match.last_sha256 ? String(match.last_sha256) : '')\n    }\n  };\n});"
+      },
+      "id": "rw-match-v2",
+      "name": "Match Watch IDs and Baselines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "rw-loop-v2",
+      "name": "Loop Over Watch Targets",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1952,
+        320
       ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://regwatch.creasework.com/v1/extract",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.REGWATCH_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.watch_url }) }}",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "rw-http-extract-v2",
+      "name": "Extract Live Pricing Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_REGWATCH_CREDENTIAL_ID",
+          "name": "RegWatch API Key"
+        }
+      },
+      "position": [
+        2224,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "rw-cond-watch-id",
+              "leftValue": "={{ $('Loop Over Watch Targets').first().json.resolved_watch_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "rw-if-watch-id-v2",
+      "name": "If Watch ID Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://regwatch.creasework.com/v1/watches/{{ $('Loop Over Watch Targets').first().json.resolved_watch_id }}/diffs?limit=5",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "timeout": 20000
         }
       },
-      "id": "rw-http-ext-0006",
-      "name": "RegWatch — Extract Live Prices",
+      "id": "rw-http-diffs-v2",
+      "name": "Fetch Watch Diff History",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_REGWATCH_CREDENTIAL_ID",
+          "name": "RegWatch API Key"
+        }
+      },
       "position": [
-        1280,
-        420
+        2432,
+        464
       ]
     },
     {
       "parameters": {
-        "jsCode": "const diff = $('Format Latest Diff & Proof').first().json || {};\nconst extracted = $input.first().json || {};\nconst livePrices = Array.isArray(extracted.prices) ? extracted.prices : [];\nconst liveLine = livePrices.slice(0, 8)\n  .map((p) => (p.plan ? `${p.plan}: ${p.display}` : p.display))\n  .filter(Boolean)\n  .join(' · ');\n\nconst proofLine = diff.has_rfc3161_proof\n  ? `✅ Attached (freetsa.org TSA · TSR \\`${diff.rfc3161_tsr_preview || 'present'}\\`)`\n  : '— (available on Pro/Agency legal watches)';\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `RegWatch Alert: ${diff.watch_label}`.slice(0, 150),\n      emoji: true,\n    },\n  },\n  {\n    type: 'section',\n    fields: [\n      { type: 'mrkdwn', text: `*Page:*\\n<${diff.watch_url}|${diff.watch_label}>` },\n      { type: 'mrkdwn', text: `*Type:*\\n${diff.watch_kind}` },\n      { type: 'mrkdwn', text: `*Summary:*\\n${diff.summary}` },\n      { type: 'mrkdwn', text: `*RFC 3161 Proof:*\\n${proofLine}` },\n    ],\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Price Changes (old → new):*\\n${diff.price_deltas_text}`,\n    },\n  },\n];\n\nif (liveLine) {\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Current Live Prices:*\\n${liveLine}`,\n    },\n  });\n}\n\nif (diff.text_diff) {\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: '```' + String(diff.text_diff).slice(0, 1200) + '```',\n    },\n  });\n}\n\nblocks.push({\n  type: 'context',\n  elements: [\n    {\n      type: 'mrkdwn',\n      text: `RegWatch by Creasework · SHA-256 \\`${String(diff.sha256 || '').slice(0, 20)}\\` · Credits left: ${extracted.credits_remaining ?? '—'} · <https://regwatch.creasework.com/dashboard|Open Dashboard> · <https://regwatch.creasework.com/pricing?ref=n8n|Pricing & Plans>`,\n    },\n  ],\n});\n\nreturn [{\n  json: {\n    text: `RegWatch Alert: ${diff.watch_label} — ${diff.summary}`,\n    blocks,\n  },\n}];"
+        "jsCode": "const target = $('Loop Over Watch Targets').first().json || {};\nconst extracted = $('Extract Live Pricing Snapshot').first().json || {};\nconst upstream = $input.first().json || {};\n\nconst diffs = Array.isArray(upstream.diffs) ? upstream.diffs : [];\nconst latest = diffs[0] || null;\n\nconst errMsg = typeof extracted.error === 'string'\n  ? extracted.error\n  : (extracted.error?.message || '');\n\nconst extractSha = String(extracted.sha256 || extracted.content_hash || extracted.hash || '').trim();\nconst diffSha = latest && latest.sha256 ? String(latest.sha256).trim() : '';\nconst currentSha = extractSha || diffSha;\nconst prevSha = String(target.previous_sha256 || '').trim();\nconst checkOk = Boolean(!errMsg && (currentSha || Array.isArray(extracted.prices) || latest));\n\nconst priceChanges = latest && Array.isArray(latest.price_changes) ? latest.price_changes : [];\nconst priceDeltaLines = priceChanges.slice(0, 10).map((c) => {\n  if (c.summary) return '• ' + c.summary;\n  if (c.from !== undefined && c.to !== undefined) {\n    const plan = c.plan ? c.plan + ': ' : '';\n    const cur = c.currency ? ' ' + c.currency : '';\n    const intv = c.interval ? '/' + c.interval : '';\n    return '• ' + plan + c.from + cur + intv + ' -> ' + c.to + cur + intv;\n  }\n  return '• ' + (c.type || 'changed');\n});\n\nconst livePrices = Array.isArray(extracted.prices) ? extracted.prices : [];\nconst liveSummary = livePrices\n  .slice(0, 8)\n  .map((p) => (p.plan ? p.plan + ': ' + p.display : p.display))\n  .filter(Boolean)\n  .join(' | ');\n\nconst hashChanged = Boolean(checkOk && prevSha && currentSha && prevSha !== currentSha);\nconst watchChanged = Boolean(latest && (latest.changed || priceChanges.length > 0));\nconst contentChanged = Boolean(checkOk && (hashChanged || watchChanged));\nconst isBaseline = Boolean(checkOk && !prevSha && currentSha);\nconst status = !checkOk ? 'FAILED' : (contentChanged ? 'CHANGED' : (isBaseline ? 'BASELINE' : 'UNCHANGED'));\nconst hasProof = Boolean(latest && (latest.has_rfc3161_proof || latest.rfc3161_tsr_b64));\nconst summaryText = !checkOk\n  ? (errMsg || 'Extraction failed')\n  : (latest && latest.summary ? String(latest.summary) : (contentChanged ? 'SHA-256 content change detected' : (isBaseline ? 'Baseline snapshot recorded' : 'No content changes')));\n\nconst proofLabel = hasProof ? 'Attached (freetsa.org RFC 3161)' : 'Not attached';\n\nreturn [{\n  json: {\n    checked_at: new Date().toISOString(),\n    watch_id: target.resolved_watch_id || '',\n    label: target.label || target.url,\n    url: target.url,\n    kind: target.kind || 'pricing',\n    check_ok: checkOk,\n    status,\n    content_changed: contentChanged,\n    should_alert: Boolean(status === 'CHANGED' || status === 'FAILED'),\n    previous_sha256: prevSha,\n    current_sha256: currentSha,\n    effective_sha256: currentSha || prevSha,\n    price_change_count: priceChanges.length,\n    price_deltas_text: priceDeltaLines.join('\\n'),\n    live_prices_summary: liveSummary,\n    has_rfc3161_proof: hasProof,\n    summary: summaryText,\n    error_message: errMsg,\n    slack_alert_text: status === 'FAILED'\n      ? ':x: *RegWatch Check Failed — ' + target.label + '*\\n• URL: ' + target.url + '\\n• Reason: ' + (errMsg || 'Unknown extraction error')\n      : ':warning: *RegWatch Change Detected — ' + target.label + '*\\n• URL: ' + target.url + ' (' + (target.kind || 'pricing') + ')\\n• Summary: ' + summaryText + '\\n• Previous SHA-256: `' + prevSha.slice(0, 16) + '`\\n• New SHA-256: `' + currentSha.slice(0, 16) + '`\\n• Price deltas: ' + (priceDeltaLines.length ? '\\n' + priceDeltaLines.join('\\n') : 'none') + (liveSummary ? '\\n• Live prices: ' + liveSummary : '') + '\\n• Proof: ' + proofLabel\n  }\n}];"
       },
-      "id": "rw-code-slack-0007",
-      "name": "Build Slack Block Kit Payload",
+      "id": "rw-evaluate-v2",
+      "name": "Evaluate Price and Content Diff",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        420
+        2704,
+        320
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ $json.url }}",
+            "watch_id": "={{ $json.watch_id }}",
+            "last_sha256": "={{ $json.effective_sha256 }}",
+            "last_checked_at": "={{ $json.checked_at }}",
+            "last_status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
             {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "watch_id",
+              "displayName": "watch_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_sha256",
+              "displayName": "last_sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_checked_at",
+              "displayName": "last_checked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_status",
+              "displayName": "last_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {
-          "timeout": 15000
+        "options": {}
+      },
+      "id": "rw-sheets-update-v2",
+      "name": "Update Watchlist in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
         }
       },
-      "id": "rw-http-slack-0008",
-      "name": "Slack — Price Change Alert (Block Kit)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
       "position": [
-        1800,
-        420
+        2912,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Diff_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checked_at": "={{ $('Evaluate Price and Content Diff').first().json.checked_at }}",
+            "label": "={{ $('Evaluate Price and Content Diff').first().json.label }}",
+            "url": "={{ $('Evaluate Price and Content Diff').first().json.url }}",
+            "kind": "={{ $('Evaluate Price and Content Diff').first().json.kind }}",
+            "status": "={{ $('Evaluate Price and Content Diff').first().json.status }}",
+            "previous_sha256": "={{ $('Evaluate Price and Content Diff').first().json.previous_sha256 }}",
+            "current_sha256": "={{ $('Evaluate Price and Content Diff').first().json.current_sha256 }}",
+            "price_change_count": "={{ $('Evaluate Price and Content Diff').first().json.price_change_count }}",
+            "live_prices_summary": "={{ $('Evaluate Price and Content Diff').first().json.live_prices_summary }}",
+            "summary": "={{ $('Evaluate Price and Content Diff').first().json.summary }}",
+            "error_message": "={{ $('Evaluate Price and Content Diff').first().json.error_message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "checked_at",
+              "displayName": "checked_at",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "previous_sha256",
+              "displayName": "previous_sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "current_sha256",
+              "displayName": "current_sha256",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "price_change_count",
+              "displayName": "price_change_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "live_prices_summary",
+              "displayName": "live_prices_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "rw-sheets-log-v2",
+      "name": "Append Diff Log in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      },
+      "position": [
+        3120,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "rw-cond-alert",
+              "leftValue": "={{ $('Evaluate Price and Content Diff').first().json.should_alert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "rw-if-alert-v2",
+      "name": "If Change or Failure Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#competitive-intel",
+          "mode": "name"
+        },
+        "text": "={{ $('Evaluate Price and Content Diff').first().json.slack_alert_text }}",
+        "otherOptions": {}
+      },
+      "id": "rw-slack-alert-v2",
+      "name": "Send Diff Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        3600,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ev = $('Evaluate Price and Content Diff').first().json;\nreturn [{\n  json: {\n    checked_at: ev.checked_at,\n    label: ev.label,\n    url: ev.url,\n    status: ev.status,\n    price_change_count: ev.price_change_count,\n    current_sha256: ev.current_sha256,\n    summary: ev.summary\n  }\n}];"
+      },
+      "id": "rw-collect-v2",
+      "name": "Collect Target Check Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "rw-wait-v2",
+      "name": "Wait 1 Second",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "webhookId": "regwatch-rate-limit-wait",
+      "position": [
+        3808,
+        464
       ]
     },
     {
       "parameters": {},
-      "id": "rw-noop-0009",
-      "name": "No Change — Done",
-      "type": "n8n-nodes-base.noOp",
+      "id": "rw-err-trigger-v2",
+      "name": "When Workflow Error Occurs",
+      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        1280,
-        660
+        496,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#competitive-intel",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *RegWatch Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'Pricing and Legal Diff Monitor' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "rw-slack-err-v2",
+      "name": "Send Workflow Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        704,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json).filter(Boolean);\nconst changed = items.filter((x) => x.status === 'CHANGED');\nconst failed = items.filter((x) => x.status === 'FAILED');\nconst baseline = items.filter((x) => x.status === 'BASELINE');\nconst unchanged = items.filter((x) => x.status === 'UNCHANGED');\n\nconst lines = [\n  '*Daily RegWatch Monitor Digest* (' + items.length + ' URLs checked)',\n  '• Changed: *' + changed.length + '* | Failed: *' + failed.length + '* | Baseline: *' + baseline.length + '* | Unchanged: *' + unchanged.length + '*',\n  ''\n];\n\nfor (const row of [...changed, ...failed, ...baseline, ...unchanged]) {\n  const icon = row.status === 'CHANGED' ? ':warning:' : (row.status === 'FAILED' ? ':x:' : ':white_check_mark:');\n  lines.push(icon + ' *[' + row.status + ']* ' + row.label + ' — ' + row.summary);\n}\n\nreturn [{\n  json: {\n    total_urls: items.length,\n    changed_count: changed.length,\n    failed_count: failed.length,\n    digest_text: lines.join('\\n')\n  }\n}];"
+      },
+      "id": "rw-digest-v2",
+      "name": "Build Daily Change Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#competitive-intel",
+          "mode": "name"
+        },
+        "text": "={{ $json.digest_text }}",
+        "otherOptions": {}
+      },
+      "id": "rw-slack-digest-v2",
+      "name": "Post Daily Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        1216,
+        912
       ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Schedule Trigger — Daily Check": {
+    "Every Day at 9am UTC": {
       "main": [
         [
           {
-            "node": "RegWatch — Get Watch Diffs",
+            "node": "Read Watchlist from Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "RegWatch — Get Watch Diffs": {
+    "When Manual Check Triggered": {
       "main": [
         [
           {
-            "node": "Format Latest Diff & Proof",
+            "node": "Read Watchlist from Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format Latest Diff & Proof": {
+    "Read Watchlist from Sheets": {
       "main": [
         [
           {
-            "node": "IF — Price or Content Changed",
+            "node": "Validate and Normalize Targets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "IF — Price or Content Changed": {
+    "Validate and Normalize Targets": {
       "main": [
         [
           {
-            "node": "RegWatch — Extract Live Prices",
+            "node": "If Watchlist Has Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Watchlist Has Targets": {
+      "main": [
+        [
+          {
+            "node": "Fetch Existing RegWatch Watches",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No Change — Done",
+            "node": "Stop Empty Watchlist Run",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "RegWatch — Extract Live Prices": {
+    "Fetch Existing RegWatch Watches": {
       "main": [
         [
           {
-            "node": "Build Slack Block Kit Payload",
+            "node": "Match Watch IDs and Baselines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Slack Block Kit Payload": {
+    "Match Watch IDs and Baselines": {
       "main": [
         [
           {
-            "node": "Slack — Price Change Alert (Block Kit)",
+            "node": "Loop Over Watch Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Watch Targets": {
+      "main": [
+        [
+          {
+            "node": "Build Daily Change Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Live Pricing Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Live Pricing Snapshot": {
+      "main": [
+        [
+          {
+            "node": "If Watch ID Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Watch ID Exists": {
+      "main": [
+        [
+          {
+            "node": "Fetch Watch Diff History",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Evaluate Price and Content Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Watch Diff History": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Price and Content Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Price and Content Diff": {
+      "main": [
+        [
+          {
+            "node": "Update Watchlist in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Watchlist in Sheets": {
+      "main": [
+        [
+          {
+            "node": "Append Diff Log in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Diff Log in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If Change or Failure Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Change or Failure Detected": {
+      "main": [
+        [
+          {
+            "node": "Send Diff Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Target Check Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Diff Alert to Slack": {
+      "main": [
+        [
+          {
+            "node": "Collect Target Check Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Target Check Result": {
+      "main": [
+        [
+          {
+            "node": "Wait 1 Second",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 Second": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Watch Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Daily Change Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Daily Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Workflow Error Occurs": {
+      "main": [
+        [
+          {
+            "node": "Send Workflow Error to Slack",
             "type": "main",
             "index": 0
           }
@@ -282,14 +1077,31 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 1,
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "tags": [
+    {
+      "name": "RegWatch"
+    },
+    {
+      "name": "Creasework"
+    },
+    {
+      "name": "Pricing Monitor"
+    },
+    {
+      "name": "Compliance"
+    },
+    {
+      "name": "SHA-256"
+    },
+    {
+      "name": "Slack"
+    }
+  ]
 }

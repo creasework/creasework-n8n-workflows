@@ -1,21 +1,116 @@
 {
-  "name": "DocParse — Invoice URL to Google Sheets, French FEC & Slack Review",
+  "name": "Invoice OCR to Google Sheets and French FEC",
   "nodes": [
     {
       "parameters": {
-        "content": "## DocParse by Creasework — Invoice to Sheets & French FEC\n\nDeterministic PDF/image invoice & receipt extraction (**zero third-party LLM calls**, hosted on OVHcloud Canada).\n\n### Quick Setup (60 seconds)\n1. Mint a free API key (**15 docs/month**, no card):\n   `curl -X POST https://docparse.creasework.com/v1/keys/free`\n2. Set environment variable `DOCPARSE_API_KEY` in n8n (or replace `{{ $env.DOCPARSE_API_KEY }}` in the HTTP Request node).\n3. Select your **Google Sheets** document and **Slack** channels (`#finance-review`, `#finance-log`).\n4. Send a POST request to the Webhook URL with JSON:\n   `{\"invoice_url\": \"https://example.com/invoice.pdf\"}`\n\n### Recurring Plans (`FOUNDING20` -20% × 3 mo · 2 Months Free Annual)\n- **Solo €7.20/mo** (reg. €9/mo)\n- **Starter €23.20/mo** (reg. €29/mo, 500 docs)\n- **Pro €63.20/mo** (reg. €79/mo, 2,500 docs, OCR & French FEC)\n- **Agency €159.20/mo** (reg. €199/mo, 10,000 docs)\n- Plans & pricing: https://docparse.creasework.com/pricing?ref=n8n\n- Docs: https://docparse.creasework.com/docs · Support: hello@creasework.com",
-        "height": 340,
-        "width": 520,
-        "color": 4
+        "content": "## Invoice OCR to Google Sheets and French FEC\n\n### How it works\n\n1. Receives an invoice through a POST webhook as either an uploaded PDF/image binary or a JSON payload containing a public `invoice_url`.\n2. Validates the input file or HTTP(S) URL, stops malformed requests cleanly, and routes binaries to `/v1/parse` or links to `/v1/parse/url`.\n3. Extracts structured fields and optional 18-column DGFiP French FEC entries via DocParse without calling external LLM services.\n4. Runs a deterministic `HT + TVA = TTC` balance check, logs every parsed invoice row to Google Sheets, and detects low confidence or warnings.\n5. Routes math-mismatch or low-confidence invoices to `#finance-review`, posts clean invoices to `#finance-log`, and catches crashes via an Error Trigger.\n\n### Setup steps\n\n- [ ] Create a Google Sheet with an `Invoices` tab and set its Document ID on the Google Sheets node.\n- [ ] Connect Google Sheets OAuth2 and Slack credentials to their corresponding nodes.\n- [ ] Create an HTTP Header Auth credential (`X-API-Key`) using a key from [DocParse API Docs](https://docparse.creasework.com/docs) and assign it to both DocParse HTTP nodes.\n- [ ] Send a test POST request with `{\"invoice_url\": \"https://example.com/invoice.pdf\"}` or a multipart `file` upload, verify the sheet row, and activate.\n\n### Customization\n\nAdjust the `0.8` confidence threshold or `0.02` rounding tolerance inside `Format Invoice and FEC Row`, change `#finance-review` and `#finance-log`, or switch `?format=json` to `?format=fec` for direct FEC output.",
+        "width": 480,
+        "height": 832
       },
-      "id": "dp-note-0001",
-      "name": "Sticky Note — Setup & Pricing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        80
-      ]
+        -128,
+        96
+      ],
+      "id": "dp-sticky-overview-v2",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Receive and validate invoice\n\nAccepts uploaded files or URL webhooks and checks input hygiene before parsing.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        96
+      ],
+      "id": "dp-sticky-g1-v2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Route valid invoice mode\n\nStops invalid requests early and splits file uploads from remote invoice URLs.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        912,
+        96
+      ],
+      "id": "dp-sticky-g2-v2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Parse invoice via DocParse\n\nCalls DocParse file upload or SSRF-guarded URL parsing with header auth and error capture.",
+        "width": 224,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        96
+      ],
+      "id": "dp-sticky-g3-v2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Check math and handle failures\n\nNormalizes extracted fields, verifies HT plus TVA equals TTC, and alerts on API errors.",
+        "width": 432,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        96
+      ],
+      "id": "dp-sticky-g4-v2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Log to Sheets and alert Slack\n\nAppends the invoice and FEC row to Google Sheets and routes warnings or clean logs to Slack.",
+        "width": 640,
+        "height": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        96
+      ],
+      "id": "dp-sticky-g5-v2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Handle unexpected workflow errors\n\nCatches unhandled workflow crashes and alerts finance operations in Slack with node details.",
+        "width": 448,
+        "height": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "dp-sticky-g6-v2",
+      "name": "Sticky Note6"
     },
     {
       "parameters": {
@@ -24,179 +119,240 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "dp-webhook-0002",
-      "name": "Webhook — Receive Invoice URL",
+      "id": "dp-webhook-v2",
+      "name": "When Invoice Webhook Called",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
+      "webhookId": "docparse-invoice-url",
       "position": [
-        220,
-        480
-      ],
-      "webhookId": "docparse-invoice-url"
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first() || {};\nconst binaries = item.binary || {};\nconst binaryKeys = Object.keys(binaries);\n\nif (binaryKeys.length > 0) {\n  const key = binaryKeys[0];\n  const fileName = String(binaries[key]?.fileName || 'uploaded-invoice').trim().slice(0, 120);\n  return [{\n    json: {\n      valid: true,\n      input_mode: 'binary',\n      binary_field: key,\n      invoice_url: '',\n      source_ref: fileName,\n      error_reason: ''\n    },\n    binary: binaries\n  }];\n}\n\nconst root = item.json || {};\nconst body = root.body && typeof root.body === 'object' ? root.body : root;\nlet rawUrl = String(body.invoice_url || body.url || root.invoice_url || root.url || '').trim();\n\nif (!rawUrl) {\n  return [{\n    json: {\n      valid: false,\n      input_mode: 'invalid',\n      binary_field: '',\n      invoice_url: '',\n      source_ref: '',\n      error_reason: 'Missing binary file or invoice_url'\n    }\n  }];\n}\n\nif (!/^[a-z][a-z0-9+.-]*:\\/\\//i.test(rawUrl) && !/^(javascript|data|vbscript|file):/i.test(rawUrl)) {\n  rawUrl = 'https://' + rawUrl;\n}\n\ntry {\n  const parsed = new URL(rawUrl);\n  if (!['http:', 'https:'].includes(parsed.protocol)) {\n    throw new Error('Unsupported protocol');\n  }\n  const normalized = parsed.toString();\n  return [{\n    json: {\n      valid: true,\n      input_mode: 'url',\n      binary_field: '',\n      invoice_url: normalized,\n      source_ref: normalized,\n      error_reason: ''\n    }\n  }];\n} catch {\n  return [{\n    json: {\n      valid: false,\n      input_mode: 'invalid',\n      binary_field: '',\n      invoice_url: '',\n      source_ref: rawUrl.slice(0, 160),\n      error_reason: 'Invalid invoice URL'\n    }\n  }];\n}"
+      },
+      "id": "dp-validate-v2",
+      "name": "Validate Invoice Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dp-cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dp-if-valid-v2",
+      "name": "If Invoice Input Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        960,
+        288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dp-noop-invalid-v2",
+      "name": "Stop Invalid Invoice Request",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dp-cond-binary",
+              "leftValue": "={{ $json.input_mode }}",
+              "rightValue": "binary",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dp-if-binary-v2",
+      "name": "If Binary File Provided",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://docparse.creasework.com/v1/parse?format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "={{ $('Validate Invoice Input').first().json.binary_field || 'file' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "dp-http-file-v2",
+      "name": "Parse Uploaded Invoice File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_DOCPARSE_CREDENTIAL_ID",
+          "name": "DocParse API Key"
+        }
+      },
+      "position": [
+        1440,
+        288
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://docparse.creasework.com/v1/parse/url?format=json",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-API-Key",
-              "value": "={{ $env.DOCPARSE_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.body?.invoice_url || $json.body?.url || $json.invoice_url || $json.url, format: 'json' }) }}",
+        "jsonBody": "={{ JSON.stringify({ url: $('Validate Invoice Input').first().json.invoice_url, format: 'json' }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "dp-http-0003",
-      "name": "DocParse — Parse Invoice URL",
+      "id": "dp-http-url-v2",
+      "name": "Parse Remote Invoice URL",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_DOCPARSE_CREDENTIAL_ID",
+          "name": "DocParse API Key"
+        }
+      },
       "position": [
-        480,
-        480
+        1440,
+        464
       ]
     },
     {
       "parameters": {
-        "mode": "manual",
-        "assignments": {
-          "assignments": [
+        "jsCode": "const inputMeta = $('Validate Invoice Input').first().json || {};\nconst res = $input.first().json || {};\nconst errMsg = typeof res.error === 'string' ? res.error : (res.error?.message || '');\nconst data = res.data && typeof res.data === 'object' ? res.data : null;\nconst parseOk = Boolean(!errMsg && data);\n\nconst toNum = (val) => {\n  if (val === null || val === undefined || val === '') return null;\n  const cleaned = String(val).replace(/\\s+/g, '').replace(',', '.');\n  const n = Number(cleaned);\n  return Number.isFinite(n) ? n : null;\n};\n\nconst ht = data ? toNum(data.subtotal) : null;\nconst tva = data ? toNum(data.tax_amount) : null;\nconst ttc = data ? toNum(data.total_amount) : null;\n\nconst warningsList = data && Array.isArray(data.warnings)\n  ? data.warnings.map((w) => String(w || '').trim()).filter(Boolean)\n  : [];\n\nlet mathMismatch = false;\nif (ht !== null && tva !== null && ttc !== null) {\n  if (Math.abs((ht + tva) - ttc) > 0.02) {\n    mathMismatch = true;\n    const note = 'Calculated HT plus TVA differs from TTC';\n    if (!warningsList.includes(note)) warningsList.push(note);\n  }\n}\n\nif (warningsList.some((w) => /math|mismatch|balance|total|sum/i.test(w))) {\n  mathMismatch = true;\n}\n\nconst confidence = data ? Number(data.confidence ?? 0) : 0;\nconst fecEntry = String(res.fec || '').trim();\nconst fecLines = fecEntry ? Math.max(0, fecEntry.split('\\n').length - 1) : 0;\nconst needsReview = Boolean(parseOk && (confidence < 0.8 || warningsList.length > 0 || mathMismatch));\nconst sourceRef = String(res.source_url || inputMeta.source_ref || '');\n\nconst vendorLabel = (data && data.vendor_name) || 'Unknown vendor';\nconst invoiceNum = (data && data.invoice_number) || 'n/a';\nconst currency = (data && data.currency) || 'EUR';\nconst confidencePct = Math.round(confidence * 100);\nconst warningText = warningsList.join('; ');\n\nreturn [{\n  json: {\n    processed_at: new Date().toISOString(),\n    parse_ok: parseOk,\n    error_message: errMsg || (parseOk ? '' : 'Empty extraction response'),\n    doc_type: data ? String(data.doc_type ?? '') : '',\n    vendor_name: data ? String(data.vendor_name ?? '') : '',\n    vendor_vat: data ? String(data.vendor_vat ?? '') : '',\n    siret: data ? String(data.siret ?? '') : '',\n    invoice_number: data ? String(data.invoice_number ?? '') : '',\n    po_number: data ? String(data.po_number ?? '') : '',\n    issue_date: data ? String(data.issue_date ?? '') : '',\n    due_date: data ? String(data.due_date ?? '') : '',\n    currency,\n    subtotal_ht: ht !== null ? String(ht) : '',\n    tax_rate: data ? String(data.tax_rate ?? '') : '',\n    tax_amount_tva: tva !== null ? String(tva) : '',\n    total_ttc: ttc !== null ? String(ttc) : '',\n    iban: data ? String(data.iban ?? '') : '',\n    bic: data ? String(data.bic ?? '') : '',\n    confidence,\n    math_mismatch: mathMismatch,\n    needs_review: needsReview,\n    warnings: warningText,\n    fec_entry: fecEntry,\n    fec_lines: fecLines,\n    source_ref: sourceRef,\n    slack_failure_text: ':x: *DocParse Extraction Failed*\\n• Source: ' + sourceRef + '\\n• Reason: ' + (errMsg || 'Empty extraction response') + '\\n• Docs: https://docparse.creasework.com/docs',\n    slack_review_text: ':warning: *Invoice Needs Finance Review*\\n• Vendor: ' + vendorLabel + '\\n• Invoice: ' + invoiceNum + ' | Date: ' + (data?.issue_date || 'n/a') + '\\n• Total TTC: ' + (ttc !== null ? ttc : 'n/a') + ' ' + currency + ' (HT: ' + (ht !== null ? ht : 'n/a') + ', TVA: ' + (tva !== null ? tva : 'n/a') + ')\\n• Confidence: ' + confidencePct + '% | Math mismatch: ' + (mathMismatch ? 'yes' : 'no') + '\\n• Warnings: ' + (warningText || 'none') + '\\n• Source: ' + sourceRef,\n    slack_ok_text: ':white_check_mark: *Invoice Parsed and Logged*\\n• Vendor: ' + vendorLabel + ' | Invoice: ' + invoiceNum + '\\n• Total TTC: ' + (ttc !== null ? ttc : 'n/a') + ' ' + currency + ' | Confidence: ' + confidencePct + '%\\n• IBAN: ' + (data?.iban || 'n/a') + ' | FEC lines: ' + fecLines\n  }\n}];"
+      },
+      "id": "dp-format-v2",
+      "name": "Format Invoice and FEC Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
             {
-              "id": "dp-f-01",
-              "name": "doc_type",
-              "value": "={{ $json.data?.doc_type ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-02",
-              "name": "vendor_name",
-              "value": "={{ $json.data?.vendor_name ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-03",
-              "name": "vendor_vat",
-              "value": "={{ $json.data?.vendor_vat ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-04",
-              "name": "siret",
-              "value": "={{ $json.data?.siret ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-05",
-              "name": "invoice_number",
-              "value": "={{ $json.data?.invoice_number ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-06",
-              "name": "po_number",
-              "value": "={{ $json.data?.po_number ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-07",
-              "name": "issue_date",
-              "value": "={{ $json.data?.issue_date ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-08",
-              "name": "due_date",
-              "value": "={{ $json.data?.due_date ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-09",
-              "name": "currency",
-              "value": "={{ $json.data?.currency ?? 'EUR' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-10",
-              "name": "subtotal_ht",
-              "value": "={{ $json.data?.subtotal ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-11",
-              "name": "tax_rate",
-              "value": "={{ $json.data?.tax_rate ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-12",
-              "name": "tax_amount_tva",
-              "value": "={{ $json.data?.tax_amount ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-13",
-              "name": "total_ttc",
-              "value": "={{ $json.data?.total_amount ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-14",
-              "name": "iban",
-              "value": "={{ $json.data?.iban ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-15",
-              "name": "bic",
-              "value": "={{ $json.data?.bic ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-16",
-              "name": "confidence",
-              "value": "={{ Number($json.data?.confidence ?? 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "dp-f-17",
-              "name": "warnings",
-              "value": "={{ Array.isArray($json.data?.warnings) ? $json.data.warnings.join(', ') : '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-18",
-              "name": "fec_entry",
-              "value": "={{ $json.fec ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "dp-f-19",
-              "name": "source_url",
-              "value": "={{ $json.source_url ?? '' }}",
-              "type": "string"
+              "id": "dp-cond-ok",
+              "leftValue": "={{ $json.parse_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
             }
-          ]
+          ],
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "dp-set-0004",
-      "name": "Format Invoice & FEC Row",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "dp-if-ok-v2",
+      "name": "If Invoice Parse Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
       "position": [
-        740,
-        480
+        1920,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#finance-review",
+          "mode": "name"
+        },
+        "text": "={{ $json.slack_failure_text }}",
+        "otherOptions": {}
+      },
+      "id": "dp-slack-fail-v2",
+      "name": "Send Parse Failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        1920,
+        464
       ]
     },
     {
@@ -213,20 +369,239 @@
           "mode": "name"
         },
         "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
+          "mappingMode": "defineBelow",
+          "value": {
+            "processed_at": "={{ $json.processed_at }}",
+            "doc_type": "={{ $json.doc_type }}",
+            "vendor_name": "={{ $json.vendor_name }}",
+            "vendor_vat": "={{ $json.vendor_vat }}",
+            "siret": "={{ $json.siret }}",
+            "invoice_number": "={{ $json.invoice_number }}",
+            "po_number": "={{ $json.po_number }}",
+            "issue_date": "={{ $json.issue_date }}",
+            "due_date": "={{ $json.due_date }}",
+            "currency": "={{ $json.currency }}",
+            "subtotal_ht": "={{ $json.subtotal_ht }}",
+            "tax_rate": "={{ $json.tax_rate }}",
+            "tax_amount_tva": "={{ $json.tax_amount_tva }}",
+            "total_ttc": "={{ $json.total_ttc }}",
+            "iban": "={{ $json.iban }}",
+            "bic": "={{ $json.bic }}",
+            "confidence": "={{ $json.confidence }}",
+            "math_mismatch": "={{ $json.math_mismatch }}",
+            "warnings": "={{ $json.warnings }}",
+            "fec_entry": "={{ $json.fec_entry }}",
+            "source_ref": "={{ $json.source_ref }}"
+          },
           "matchingColumns": [],
-          "schema": []
+          "schema": [
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_type",
+              "displayName": "doc_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vendor_name",
+              "displayName": "vendor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "vendor_vat",
+              "displayName": "vendor_vat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "siret",
+              "displayName": "siret",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "po_number",
+              "displayName": "po_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "issue_date",
+              "displayName": "issue_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "subtotal_ht",
+              "displayName": "subtotal_ht",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "tax_rate",
+              "displayName": "tax_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "tax_amount_tva",
+              "displayName": "tax_amount_tva",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "total_ttc",
+              "displayName": "total_ttc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "bic",
+              "displayName": "bic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "math_mismatch",
+              "displayName": "math_mismatch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "warnings",
+              "displayName": "warnings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fec_entry",
+              "displayName": "fec_entry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_ref",
+              "displayName": "source_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
         },
         "options": {}
       },
-      "id": "dp-sheets-0005",
-      "name": "Google Sheets — Append Invoice Row",
+      "id": "dp-sheets-v2",
+      "name": "Append Invoice Row in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      },
       "position": [
-        1000,
-        480
+        2192,
+        288
       ]
     },
     {
@@ -235,39 +610,30 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "dp-c-01",
-              "leftValue": "={{ Number($('Format Invoice & FEC Row').item.json.confidence ?? 0) }}",
-              "rightValue": 0.8,
+              "id": "dp-cond-review",
+              "leftValue": "={{ $('Format Invoice and FEC Row').first().json.needs_review }}",
+              "rightValue": true,
               "operator": {
-                "type": "number",
-                "operation": "lt"
-              }
-            },
-            {
-              "id": "dp-c-02",
-              "leftValue": "={{ String($('Format Invoice & FEC Row').item.json.warnings ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
+                "type": "boolean",
+                "operation": "equals"
               }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "dp-if-0006",
-      "name": "IF — Warnings or Low Confidence",
+      "id": "dp-if-review-v2",
+      "name": "If Invoice Needs Review",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2,
       "position": [
-        1260,
-        480
+        2400,
+        288
       ]
     },
     {
@@ -278,16 +644,23 @@
           "value": "#finance-review",
           "mode": "name"
         },
-        "text": "={{ `*Invoice needs review* (${$('Format Invoice & FEC Row').item.json.doc_type || 'invoice'})\n• *Vendor:* ${$('Format Invoice & FEC Row').item.json.vendor_name || 'Unknown'} (${$('Format Invoice & FEC Row').item.json.vendor_vat || $('Format Invoice & FEC Row').item.json.siret || 'no VAT/SIRET'})\n• *Invoice #:* ${$('Format Invoice & FEC Row').item.json.invoice_number || '—'} | *Date:* ${$('Format Invoice & FEC Row').item.json.issue_date || '—'}\n• *Total TTC:* ${$('Format Invoice & FEC Row').item.json.total_ttc || '—'} ${$('Format Invoice & FEC Row').item.json.currency || ''} (HT: ${$('Format Invoice & FEC Row').item.json.subtotal_ht || '—'}, TVA: ${$('Format Invoice & FEC Row').item.json.tax_amount_tva || '—'})\n• *Confidence:* ${Math.round(Number($('Format Invoice & FEC Row').item.json.confidence || 0) * 100)}%\n• *Warnings:* ${$('Format Invoice & FEC Row').item.json.warnings || 'none'}\n• *Source:* ${$('Format Invoice & FEC Row').item.json.source_url || '—'}` }}",
+        "text": "={{ $('Format Invoice and FEC Row').first().json.slack_review_text }}",
         "otherOptions": {}
       },
-      "id": "dp-slack-warn-0007",
-      "name": "Slack — Review Invoice Alert",
+      "id": "dp-slack-review-v2",
+      "name": "Send Review Alert to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
       "position": [
-        1540,
-        360
+        2608,
+        288
       ]
     },
     {
@@ -298,76 +671,208 @@
           "value": "#finance-log",
           "mode": "name"
         },
-        "text": "={{ `*Invoice parsed & logged to Sheets*\n• *Vendor:* ${$('Format Invoice & FEC Row').item.json.vendor_name || 'Unknown'} | *Invoice #:* ${$('Format Invoice & FEC Row').item.json.invoice_number || '—'}\n• *Total TTC:* ${$('Format Invoice & FEC Row').item.json.total_ttc || '—'} ${$('Format Invoice & FEC Row').item.json.currency || ''} | *Confidence:* ${Math.round(Number($('Format Invoice & FEC Row').item.json.confidence || 0) * 100)}%\n• *IBAN:* ${$('Format Invoice & FEC Row').item.json.iban || '—'} | *FEC lines:* ${String($('Format Invoice & FEC Row').item.json.fec_entry || '').trim() ? String($('Format Invoice & FEC Row').item.json.fec_entry).trim().split('\\n').length - 1 : 0}` }}",
+        "text": "={{ $('Format Invoice and FEC Row').first().json.slack_ok_text }}",
         "otherOptions": {}
       },
-      "id": "dp-slack-ok-0008",
-      "name": "Slack — Invoice Processed",
+      "id": "dp-slack-ok-v2",
+      "name": "Log Parsed Invoice in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
       "position": [
-        1540,
-        600
+        2608,
+        464
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dp-err-trigger-v2",
+      "name": "When Workflow Error Occurs",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        496,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#finance-review",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *DocParse Workflow Error*\n• Workflow: {{ $json.workflow?.name || 'Invoice OCR to Sheets' }}\n• Failed Node: {{ $json.execution?.lastNodeExecuted || 'unknown' }}\n• Error: {{ $json.execution?.error?.message || 'Unhandled error' }}\n• Execution ID: {{ $json.execution?.id || 'n/a' }}",
+        "otherOptions": {}
+      },
+      "id": "dp-slack-err-v2",
+      "name": "Send Workflow Error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      },
+      "position": [
+        704,
+        912
       ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Webhook — Receive Invoice URL": {
+    "When Invoice Webhook Called": {
       "main": [
         [
           {
-            "node": "DocParse — Parse Invoice URL",
+            "node": "Validate Invoice Input",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "DocParse — Parse Invoice URL": {
+    "Validate Invoice Input": {
       "main": [
         [
           {
-            "node": "Format Invoice & FEC Row",
+            "node": "If Invoice Input Valid",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format Invoice & FEC Row": {
+    "If Invoice Input Valid": {
       "main": [
         [
           {
-            "node": "Google Sheets — Append Invoice Row",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Sheets — Append Invoice Row": {
-      "main": [
-        [
-          {
-            "node": "IF — Warnings or Low Confidence",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "IF — Warnings or Low Confidence": {
-      "main": [
-        [
-          {
-            "node": "Slack — Review Invoice Alert",
+            "node": "If Binary File Provided",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Slack — Invoice Processed",
+            "node": "Stop Invalid Invoice Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Binary File Provided": {
+      "main": [
+        [
+          {
+            "node": "Parse Uploaded Invoice File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Remote Invoice URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Uploaded Invoice File": {
+      "main": [
+        [
+          {
+            "node": "Format Invoice and FEC Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Remote Invoice URL": {
+      "main": [
+        [
+          {
+            "node": "Format Invoice and FEC Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Invoice and FEC Row": {
+      "main": [
+        [
+          {
+            "node": "If Invoice Parse Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Invoice Parse Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Append Invoice Row in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Parse Failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Invoice Row in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If Invoice Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Invoice Needs Review": {
+      "main": [
+        [
+          {
+            "node": "Send Review Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Parsed Invoice in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Workflow Error Occurs": {
+      "main": [
+        [
+          {
+            "node": "Send Workflow Error to Slack",
             "type": "main",
             "index": 0
           }
@@ -384,16 +889,22 @@
   },
   "tags": [
     {
-      "name": "docparse"
+      "name": "DocParse"
     },
     {
-      "name": "invoices"
+      "name": "Creasework"
     },
     {
-      "name": "accounting"
+      "name": "Invoices"
     },
     {
-      "name": "french-fec"
+      "name": "Accounting"
+    },
+    {
+      "name": "French FEC"
+    },
+    {
+      "name": "Google Sheets"
     }
   ]
 }
