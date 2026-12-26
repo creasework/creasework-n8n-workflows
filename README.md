@@ -1,6 +1,6 @@
 # Creasework — Ready-to-Import n8n Workflow Templates
 
-Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's deterministic B2B APIs** (zero third-party LLM/AI API calls). All **7/7** flagship workflows follow the official n8n sticky-note and node-naming layout (`Sticky Note` overview + `color: 7` stage cards + `Error Trigger` + HTTP Header Auth credentials).
+Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's deterministic B2B APIs** (zero third-party LLM/AI API calls). All **7/7** `13868`-compliant **v2/v4** templates (`Shotmint ProofVault v4` + `6` companion `v2` workflows) follow the official n8n sticky-note and node-naming layout (`Sticky Note` overview + `color: 7` stage cards + `Error Trigger` + HTTP Header Auth credentials).
 
 ## Workflows Included
 
@@ -14,7 +14,7 @@ Plug-and-play n8n Cloud and self-hosted workflow JSONs powered by **Creasework's
 | [`leadlens-new-signup-enrichment.json`](leadlens-new-signup-enrichment.json) | **LeadLens** | 21 (14 / 7) | Webhook (`email` or `domain`) → skip free mail → `POST /v1/enrich` (56 tech signatures, MX/SPF/DMARC, role emails) → Score 0–100 → Google Sheets (`Enriched_Leads`) → Slack `#sales-alerts` / `#signups` & Error Trigger | 25 domains/mo | [Solo €7.20/mo (€9)](https://leadlens.creasework.com/pricing?ref=n8n) · [Starter €31.20/mo (€39)](https://leadlens.creasework.com/pricing?ref=n8n) · [Pro €79.20/mo (€99)](https://leadlens.creasework.com/pricing?ref=n8n) · [Agency €199.20/mo (€249)](https://leadlens.creasework.com/pricing?ref=n8n) |
 | [`vatproof-new-customer-kyb-slack.json`](vatproof-new-customer-kyb-slack.json) | **VatProof** | 21 (14 / 7) | Webhook (`vat`, `siret`, `iban`) → `POST /v1/kyb` (EU VIES with `valid: null` handling, INSEE, IBAN/BIC, optional RFC 3161) → Google Sheets (`KYB_Checks`) → Slack `#compliance-alerts` / `#compliance-log` & Error Trigger | 25 checks/mo | [Solo €7.20/mo (€9)](https://vatproof.creasework.com/pricing?ref=n8n) · [Starter €31.20/mo (€39)](https://vatproof.creasework.com/pricing?ref=n8n) · [Pro €79.20/mo (€99)](https://vatproof.creasework.com/pricing?ref=n8n) · [Agency €199.20/mo (€249)](https://vatproof.creasework.com/pricing?ref=n8n) |
 
-> **Founding Member rate:** **20% off your first 3 months auto-applied at checkout** (`FOUNDING20`) across all 7 individual products above. Also available as **[Builder Pass €23.20/mo](https://creasework.com/#builder-pass)** *(reg. €29/mo — all 7 Solo APIs & 83 MCP tools)* and **[All-Access Agency Pass (€199/mo)](https://creasework.com/#agency-pass)**.
+> **Founding Member rate:** **20% off your first 3 months auto-applied at checkout** (`FOUNDING20`) across all 7 individual products above. Also available as **[Builder Pass €23.20/mo](https://creasework.com/pricing/)** *(reg. €29/mo — **all 7/7 API keys provisioned instantly on redirect**: 6 Solo + Shotmint Starter 3,000 cr/mo, 83 MCP tools)* and **[All-Access Agency Pass €159.20/mo](https://creasework.com/pricing/)** *(reg. €199/mo)*. **Glama:** `8/8` indexed (`7/7` Healthy `100%` uptime — `Shotmint 1.6.1` `streamable-http`-only Grade `B`, `6` companions Grade `A`).
 >
 > *Timestamp note:* RFC 3161 timestamps in Shotmint, RegWatch, and VatProof are issued via `freetsa.org` as independent technical proof only — not a notary, bailiff, or eIDAS-qualified legal timestamp. EU VIES can return `valid: null` when a national register is temporarily unavailable; the VatProof workflow routes those checks for manual review instead of marking them invalid.
 
@@ -26,7 +26,7 @@ Subscribe directly to live, deterministic SaaS pricing-page snapshots from n8n (
 - **RSS 2.0 feed:** `https://regwatch.creasework.com/tracker/feed.xml`
 - **Per-vendor JSON API:** `https://regwatch.creasework.com/track/<slug>.json` (example: `https://regwatch.creasework.com/track/digitalocean-pricing.json`)
 
-Each JSON endpoint returns the latest deterministic snapshot (`ok`, `slug`, `name`, `category`, `pricing_url`, `last_status`, `http_status`, `price_count`, `word_count`, `sha256`, `checked_at`) — ideal for diffing competitor pricing in n8n without calling an LLM. To monitor your own custom URLs daily across all 7 Creasework APIs, see [**Builder Pass €23.20/mo**](https://creasework.com/#builder-pass) *(reg. €29/mo, `FOUNDING20` × 3 mo)* or [RegWatch Solo €7.20/mo](https://regwatch.creasework.com/pricing?ref=n8n).
+Each JSON endpoint returns the latest deterministic snapshot (`ok`, `slug`, `name`, `category`, `pricing_url`, `last_status`, `http_status`, `price_count`, `word_count`, `sha256`, `checked_at`) — ideal for diffing competitor pricing in n8n without calling an LLM. To monitor your own custom URLs daily across all 7 Creasework APIs, see [**Builder Pass €23.20/mo**](https://creasework.com/pricing/) *(reg. €29/mo, `FOUNDING20` × 3 mo, **7/7 instant API keys**)* or [RegWatch Solo €7.20/mo](https://regwatch.creasework.com/pricing?ref=n8n).
 
 ## 60-Second Import Guide
 
@@ -86,5 +86,6 @@ You can also pass `{"domain": "linear.app"}`. Personal free-mail domains are ski
 - LeadLens: https://leadlens.creasework.com/docs · OpenAPI: https://leadlens.creasework.com/openapi.json
 - RegWatch: https://regwatch.creasework.com/docs · OpenAPI: https://regwatch.creasework.com/openapi.json · Tracker: https://regwatch.creasework.com/tracker · RSS: https://regwatch.creasework.com/tracker/feed.xml
 - ShipCheck: https://shipcheck.creasework.com/docs · OpenAPI: https://shipcheck.creasework.com/openapi.json
-- VatProof: https://vatproof.creasework.com/docs · OpenAPI: https://vatproof.creasework.com/openapi.json
+- VatProof: https://vatproof.creasework.com/docs · OpenAPI: https://vatproof.creasework.com/openapi.json · France 2026 Readiness: https://vatproof.creasework.com/france-2026-readiness *(NOT a certified PDP)*
+- Suite Pricing & Passes: https://creasework.com/pricing/ · Free README SVG Badges: https://creasework.com/badges/
 - Support: hello@creasework.com · Creasework
